@@ -1,5 +1,10 @@
 <template>
-  <n-button circle quaternary style="vertical-align: text-bottom" @click="refreshMods">
+  <n-button
+      :aria-label="$t('modList.refresh')"
+      circle
+      quaternary
+      @click="refreshMods"
+  >
     <template #icon>
       <n-icon>
         <RefreshIcon/>
@@ -26,5 +31,3 @@ async function refreshMods() {
 	await retrieve_mod_metadata();
 }
 </script>
-
-

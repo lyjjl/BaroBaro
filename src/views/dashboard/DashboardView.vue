@@ -3,13 +3,15 @@
 
     <template #title>
       <n-h1 v-text="$t('navigation.dashboard')"></n-h1>
+    </template>
+    <template #actions>
       <n-select
           :options="profileOptions"
           :placeholder="$t('dashboard.selectProfile')"
           :value="active_profile ?? null"
+          :aria-label="$t('dashboard.selectProfile')"
           clearable
           size="small"
-          style="margin-left: 12px; vertical-align: middle; min-width: 180px;"
           @update:value="handleProfileChange"
       />
     </template>
@@ -17,8 +19,9 @@
     <n-alert
         v-if="updatesAvailable.length > 0"
         :title="$t('dashboard.updatesAvailable')"
+        :aria-label="$t('dashboard.updatesAvailable')"
         closable
-        style="margin-bottom: 16px"
+        class="m-md"
         type="info"
         @close="updatesAvailable = []"
     >
@@ -28,10 +31,11 @@
     <n-alert
         v-if="conflicts && conflicts.missingDependencies.length > 0"
         :title="$t('dashboard.conflictsDetected')"
-        style="margin-bottom: 16px"
+        :aria-label="$t('dashboard.conflictsDetected')"
+        class="m-md"
         type="warning"
     >
-      <ul style="margin: 4px 0; padding-left: 20px">
+      <ul class="dialog-list">
         <li v-for="dep in conflicts.missingDependencies" :key="dep.modName + dep.dependencyName">
           <strong>{{ dep.modName }}</strong>
           {{ $t('dashboard.missingDependency') }}
@@ -42,25 +46,26 @@
     <n-alert
         v-if="duplicateMods.length > 0"
         :title="$t('dashboard.duplicatesFound')"
+        :aria-label="$t('dashboard.duplicatesFound')"
         closable
-        style="margin-bottom: 16px"
+        class="m-md"
         type="warning"
     >
       <p>{{ $t('dashboard.duplicatesDescription', {count: duplicateMods.length}) }}</p>
-      <ul style="margin: 4px 0; padding-left: 20px">
+      <ul class="dialog-list">
         <li v-for="dup in duplicateMods" :key="dup.name">
           <strong>{{ dup.name }}</strong> (×{{ dup.count }})
         </li>
       </ul>
     </n-alert>
 
-    <n-grid cols="12" x-gap="24" y-gap="24">
+    <n-grid cols="12" :x-gap="24" :y-gap="24">
       <n-grid-item span="7">
         <n-card :title="$t('modList.title')">
           <template #header-extra>
             <RefreshMods/>
           </template>
-          <n-flex>
+          <n-flex vertical>
             <n-progress
                 :color="themeVars.warningColor"
                 :percentage="enabled_mods.length / installed_mod.length * 100"
@@ -70,18 +75,14 @@
             >
               {{ enabled_mods.length }}/{{ installed_mod.length }}
             </n-progress>
-            <n-scrollbar style="max-height: 60vh">
-              <ModList @viewing-mod="handleModClick"/>
-            </n-scrollbar>
+            <ModList @viewing-mod="handleModClick"/>
           </n-flex>
         </n-card>
       </n-grid-item>
 
       <n-grid-item span="5">
         <n-card :title="$t('modDetails.title')">
-          <n-scrollbar style="max-height: 70vh">
-            <ModDetails :mod="curMod"></ModDetails>
-          </n-scrollbar>
+          <ModDetails :mod="curMod"/>
         </n-card>
       </n-grid-item>
     </n-grid>

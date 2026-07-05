@@ -11,13 +11,12 @@
     <n-gi span="7">
       <n-space vertical>
 
-        <div style="display: flex; align-items: center; justify-content: space-between;">
-          <n-h5 style="margin: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+        <div class="workshop-row-flex">
+          <n-h5 class="workshop-row-title">
             {{ item.retrieved.title }}
           </n-h5>
           <n-tag
-              class="mod-tag"
-              style="margin-left: 12px; flex-shrink: 0;"
+              class="mod-tag mod-display-tag-pill"
               type="default"
               @click="openInWorkshop(item.retrieved.publishedFileId)"
           >

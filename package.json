@@ -35,12 +35,11 @@
   "name": "barobaro",
   "private": true,
   "scripts": {
-    "build": "pnpm gen && pnpm sync && vue-tsc --noEmit && vite build",
+    "build": "pnpm check:design && pnpm gen && pnpm sync && vue-tsc --noEmit && vite build",
     "dev": "pnpm gen && pnpm sync && vite",
     "fmt": "biome format src --write --vcs-use-ignore-file=true && cargo fmt --manifest-path src-tauri/Cargo.toml",
-    "gen": "node scripts/gen_proto.cjs",
-    "lint": "biome lint src --write --vcs-use-ignore-file=true",
-    "preview": "pnpm gen && pnpm sync && vite preview",
+    "i18n:check": "node scripts/check_i18n.cjs",
+    "check:design": "pnpm i18n:check && node scripts/check_inline_styles.cjs",
     "sync": "node scripts/sync_version.cjs",
     "tauri": "tauri"
   },

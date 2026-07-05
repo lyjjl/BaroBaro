@@ -13,6 +13,7 @@
           v-model:value="activeKey"
           :collapsed="isCollapsed"
           :options="mainMenuOptions"
+          :aria-label="$t('navigation.dashboard')"
           @update:value="goTo"
       />
       <n-menu
@@ -38,90 +39,103 @@ import { useRoute, useRouter } from "vue-router";
 
 const { t } = useI18n();
 
-// Router related
 const route = useRoute();
 const router = useRouter();
 
-// Collapsed state - 从 localStorage 读取初始值
-const isCollapsed = ref(localStorage.getItem("sidebarCollapsed") === "true");
+// Single source of truth for nav items.
+type NavGroup = "main" | "bottom";
+interface NavItem {
+	key: string;
+	labelKey: string;
+	path: string;
+	icon: typeof HomeOutline;
+	group: NavGroup;
+}
 
-// 监听 isCollapsed 变化并保存到 localStorage
+const NAV_ITEMS: readonly NavItem[] = [
+	{
+		key: "dashboard",
+		labelKey: "navigation.dashboard",
+		path: "/",
+		icon: HomeOutline,
+		group: "main",
+	},
+	{
+		key: "mods",
+		labelKey: "navigation.mods",
+		path: "/mods",
+		icon: ExtensionPuzzleOutline,
+		group: "main",
+	},
+	{
+		key: "settings",
+		labelKey: "navigation.settings",
+		path: "/settings",
+		icon: SettingsOutline,
+		group: "bottom",
+	},
+] as const;
+
+function buildOptions(items: readonly NavItem[]) {
+	return items.map((item) => ({
+		label: t(item.labelKey),
+		key: item.key,
+		path: item.path,
+		icon: () => h(NIcon, null, { default: () => h(item.icon) }),
+	}));
+}
+
+const mainMenuOptions = computed(() =>
+	buildOptions(NAV_ITEMS.filter((i) => i.group === "main")),
+);
+const bottomMenuOptions = computed(() =>
+	buildOptions(NAV_ITEMS.filter((i) => i.group === "bottom")),
+);
+
+// Collapsed state — persisted to localStorage.
+const isCollapsed = ref(localStorage.getItem("sidebarCollapsed") === "true");
 watch(isCollapsed, (newVal) => {
 	localStorage.setItem("sidebarCollapsed", String(newVal));
 });
 
-// Currently active menu item
-const activeKey = computed({
+// Active item, derived from current route.
+const activeKey = computed<string>({
 	get: () => {
-		const map: Record<string, string> = {
-			"/": "dashboard",
-			"/mods": "mods",
-			"/settings": "settings",
-		};
-		return map[route.path] || "";
+		const match = NAV_ITEMS.find((i) => i.path === route.path);
+		return match?.key ?? "";
 	},
 	set: (key) => {
-		const item = [...mainMenuOptions.value, ...bottomMenuOptions.value].find(
-			(opt) => opt.key === key,
-		);
-		if (item?.path) router.push(item.path);
+		const item = NAV_ITEMS.find((i) => i.key === key);
+		if (item) router.push(item.path);
 	},
 });
 
-// Top menu items
-const mainMenuOptions = computed(() => [
-	{
-		label: t("navigation.dashboard"),
-		key: "dashboard",
-		path: "/",
-		icon: () => h(NIcon, null, { default: () => h(HomeOutline) }),
-	},
-	{
-		label: t("navigation.mods"),
-		key: "mods",
-		path: "/mods",
-		icon: () => h(NIcon, null, { default: () => h(ExtensionPuzzleOutline) }),
-	},
-]);
-
-// Bottom-pinned menu items
-const bottomMenuOptions = computed(() => [
-	{
-		label: t("navigation.settings"),
-		key: "settings",
-		path: "/settings",
-		icon: () => h(NIcon, null, { default: () => h(SettingsOutline) }),
-	},
-]);
-
-const goTo = (key: string) => {
-	const item = [...mainMenuOptions.value, ...bottomMenuOptions.value].find(
-		(opt) => opt.key === key,
-	);
-	if (item?.path) router.push(item.path);
-};
+function goTo(key: string) {
+	const item = NAV_ITEMS.find((i) => i.key === key);
+	if (item) router.push(item.path);
+}
 </script>
 
 <style scoped>
 .nav-sidebar :deep(.n-layout-sider-scroll-container) {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
 }
 
 .nav-menu-wrap {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
 }
 
 .nav-menu-wrap > .n-menu:first-child {
-  flex: 1;
+	flex: 1;
 }
 
 .nav-menu-wrap > .n-menu:last-child {
-  margin-top: auto;
-  border-top: 1px solid var(--n-border-color);
+	margin-top: auto;
+	border-top: 1px solid var(--n-border-color);
 }
 </style>

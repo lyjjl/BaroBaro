@@ -1,60 +1,70 @@
 <template>
-
-  <n-grid v-if="mod!=null && mod.previewImage!==undefined" cols="7" x-gap="20" y-gap="2vh">
-
+  <EmptyState
+      v-if="mod == null || mod.previewImage === undefined"
+      :description="$t('modDetails.notSelected')"
+      :icon="ImageIcon"
+  />
+  <n-grid
+      v-else
+      :cols="7"
+      :x-gap="20"
+      class="mod-details-grid"
+  >
     <n-gi span="4">
-      <n-image v-show="imageRendered" :lazy="false" :src="mod.previewImage" width="100%"
-               @load="imageRendered=true">
+      <n-image
+          v-if="imageRendered"
+          :src="mod.previewImage"
+          width="100%"
+          @load="imageRendered = true"
+      >
         <template #error>
-          <n-icon color="lightGrey" size="10vw" style="align-content: center">
-            <ImageOutline/>
+          <n-icon :size="48" class="mod-details-error-icon">
+            <ImageIcon/>
           </n-icon>
         </template>
       </n-image>
-      <n-skeleton v-show="!imageRendered" :sharp="false" :size="'large'" style="height: 80% ;width: 100%"></n-skeleton>
+      <n-skeleton
+          v-else
+          :sharp="false"
+          :size="'large'"
+          class="mod-details-preview-skeleton"
+      />
     </n-gi>
 
     <n-gi v-if="!!mod.creator" span="3">
       <n-descriptions :column="2">
         <n-descriptions-item :label="$t('modDetails.name')" span="2">
-          <inline-code :displayText="mod.name"/>
+          <InlineCode :display-text="mod.name"/>
         </n-descriptions-item>
         <n-descriptions-item :label="$t('modDetails.author')" span="2">
-          <inline-code :displayText="(mod.creator ?? 0).toString()"/>
+          <InlineCode :display-text="(mod.creator ?? 0).toString()"/>
           <JumpTo :url="`https://steamcommunity.com/profiles/${mod.creator}`"/>
         </n-descriptions-item>
         <n-descriptions-item :label="$t('modDetails.lastModified')">
-          <inline-code :displayText="formatTimestampToDate(mod.lastModified ?? 0)"/>
+          <InlineCode :display-text="formatTimestampToDate(mod.lastModified ?? 0)"/>
         </n-descriptions-item>
         <n-descriptions-item :label="$t('modDetails.subscribers')">
-          <inline-code :displayText="abbreviate(mod.subscribers ?? 0).toString()"/>
+          <InlineCode :display-text="abbreviate(mod.subscribers ?? 0).toString()"/>
         </n-descriptions-item>
         <n-descriptions-item :label="$t('modDetails.size')">
-          <inline-code :displayText="bytes(mod.size ?? 0) ?? 'null'"/>
+          <InlineCode :display-text="bytes(mod.size ?? 0) ?? 'null'"/>
         </n-descriptions-item>
         <n-descriptions-item :label="$t('modDetails.likes')">
-          <inline-code :displayText="abbreviate(mod.likes ?? 0).toString()"/>
+          <InlineCode :display-text="abbreviate(mod.likes ?? 0).toString()"/>
         </n-descriptions-item>
       </n-descriptions>
-
     </n-gi>
-    <!-- Description skeleton -->
     <n-gi v-else span="3">
       <n-skeleton :height="24" :repeat="6" text/>
     </n-gi>
 
-
     <n-gi v-if="mod.tags" span="7">
-      <n-flex>
+      <n-flex class="mod-display-tags">
         <n-tag
             v-for="tag in mod.tags"
             :key="tag"
             :color="getTagColorConfig(tag)"
-            :style="{
-      cursor: 'pointer',
-      transition: 'all 0.2s ease',
-      opacity: '0.85'
-    }"
+            :aria-label="tag"
             class="mod-tag"
             round
             size="medium"
@@ -64,18 +74,18 @@
         </n-tag>
       </n-flex>
     </n-gi>
-    <!-- Tags skeleton -->
     <n-gi v-else span="7">
-      <n-space>
-        <n-skeleton v-for="i in 4" :key="i" height="1.7em" round width="60px"/>
-      </n-space>
+      <n-flex>
+        <n-skeleton
+            v-for="i in 4"
+            :key="i"
+            class="mod-details-tags-skeleton"
+            round
+        />
+      </n-flex>
     </n-gi>
   </n-grid>
-  <n-h4 v-else class="animate-bounce">
-    {{ $t('modDetails.notSelected') }}
-  </n-h4>
 </template>
-
 
 <script lang="ts" setup>
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -86,8 +96,11 @@ import { ref, watch } from "vue";
 import getTagColorConfig from "../../composables/coloredTag.ts";
 import { formatTimestampToDate } from "../../composables/utils.ts";
 import type { BarotraumaMod } from "../../proto/mods.ts";
+import EmptyState from "../utils/EmptyState.vue";
 import InlineCode from "../utils/inlineCode.vue";
 import JumpTo from "../utils/jumpTo.vue";
+
+const ImageIcon = ImageOutline;
 
 const imageRendered = ref(false);
 
@@ -101,6 +114,7 @@ watch(
 	() => {
 		imageRendered.value = false;
 	},
-	{ immediate: false },
 );
 </script>
+
+

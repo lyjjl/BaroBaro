@@ -1,5 +1,5 @@
 <template>
-  <n-layout class="layout" has-sider style="height: 100vh">
+  <n-layout class="layout" has-sider>
     <Navigation/>
     <n-layout>
       <Transition name="fade">
@@ -8,15 +8,14 @@
             :bordered="false"
             :title="$t('dashboard.offline')"
             closable
-            style="margin: 0"
             type="warning"
             @close="showOfflineAlert = false"
         >
           {{ $t('dashboard.offlineDescription') }}
         </n-alert>
       </Transition>
-      <n-scrollbar>
-        <n-layout-content style="padding-left: 3%;padding-right: 3%;">
+      <n-scrollbar class="layout-scroll">
+        <n-layout-content class="layout-content">
           <slot/>
         </n-layout-content>
       </n-scrollbar>
@@ -55,6 +54,18 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.layout {
+	min-height: 100vh;
+}
+
+.layout-scroll {
+	height: calc(100vh - 0px);
+}
+
+.layout-content {
+	padding: var(--space-md) 3%;
+}
+
 .fade-enter-active {
 	transition: opacity 0.5s ease;
 }

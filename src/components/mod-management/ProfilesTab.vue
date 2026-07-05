@@ -1,20 +1,19 @@
 <template>
   <div class="profiles-container">
-    <!-- Save current mods as profile -->
     <div class="profiles-header">
       <n-button type="primary" @click="showCreateDialog = true">
         {{ $t('profiles.saveCurrent') }}
       </n-button>
-      <n-button size="small" style="margin-left: 8px;" @click="handleImport">
+      <n-button size="small" @click="handleImport">
         {{ $t('profiles.import') }}
       </n-button>
-      <n-button size="small" style="margin-left: 4px;" @click="handleExport">
+      <n-button size="small" @click="handleExport">
         {{ $t('profiles.export') }}
       </n-button>
       <n-button
           v-if="active_profile"
+          :aria-label="$t('profiles.clearActive')"
           size="small"
-          style="margin-left: 8px;"
           type="warning"
           @click="handleClearActive"
       >
@@ -22,16 +21,16 @@
       </n-button>
     </div>
 
-    <!-- Empty state -->
-    <n-empty v-if="mod_lists.length === 0" :description="$t('profiles.noProfiles')" style="margin-top: 40px">
-      <template #extra>
-        <n-button type="primary" @click="showCreateDialog = true">
-          {{ $t('profiles.saveCurrent') }}
-        </n-button>
-      </template>
-    </n-empty>
+    <EmptyState
+        v-if="mod_lists.length === 0"
+        :description="$t('profiles.noProfiles')"
+        class="m-2xl"
+    >
+      <n-button type="primary" @click="showCreateDialog = true">
+        {{ $t('profiles.saveCurrent') }}
+      </n-button>
+    </EmptyState>
 
-    <!-- Profile list -->
     <div v-else class="profiles-grid">
       <n-card
           v-for="profile in mod_lists"
@@ -150,29 +149,35 @@
     >
       {{ $t('profiles.compare') }}
     </n-button>
-    <div v-if="diffResult" style="margin-top: 12px;">
-      <div v-if="diffResult.inBoth.length > 0" style="margin-bottom: 8px;">
+    <div v-if="diffResult" class="m-md">
+      <div v-if="diffResult.inBoth.length > 0" class="m-sm">
         <n-text strong>{{ $t('profiles.inBoth') }} ({{ diffResult.inBoth.length }}):</n-text>
-        <n-tag v-for="mod in diffResult.inBoth" :key="mod" size="small" style="margin: 2px;">{{ mod }}</n-tag>
+        <n-flex class="m-xs">
+          <n-tag v-for="mod in diffResult.inBoth" :key="mod" size="small">
+            {{ mod }}
+          </n-tag>
+        </n-flex>
       </div>
-      <div v-if="diffResult.onlyInA.length > 0" style="margin-bottom: 8px;">
+      <div v-if="diffResult.onlyInA.length > 0" class="m-sm">
         <n-text strong type="warning">{{ $t('profiles.onlyInA', {name: compareProfileA}) }}
           ({{ diffResult.onlyInA.length }}):
         </n-text>
-        <n-tag v-for="mod in diffResult.onlyInA" :key="mod" size="small" style="margin: 2px;" type="warning">{{
-            mod
-          }}
-        </n-tag>
+        <n-flex class="m-xs">
+          <n-tag v-for="mod in diffResult.onlyInA" :key="mod" size="small" type="warning">
+            {{ mod }}
+          </n-tag>
+        </n-flex>
       </div>
-      <div v-if="diffResult.onlyInB.length > 0" style="margin-bottom: 8px;">
+      <div v-if="diffResult.onlyInB.length > 0" class="m-sm">
         <n-text strong type="info">{{ $t('profiles.onlyInB', {name: compareProfileB}) }} ({{
             diffResult.onlyInB.length
           }}):
         </n-text>
-        <n-tag v-for="mod in diffResult.onlyInB" :key="mod" size="small" style="margin: 2px;" type="info">{{
-            mod
-          }}
-        </n-tag>
+        <n-flex class="m-xs">
+          <n-tag v-for="mod in diffResult.onlyInB" :key="mod" size="small" type="info">
+            {{ mod }}
+          </n-tag>
+        </n-flex>
       </div>
     </div>
     <template #action>
@@ -199,6 +204,7 @@ import {
 	type ProfileDiff,
 	rename_profile,
 } from "../../invokes";
+import EmptyState from "../utils/EmptyState.vue";
 
 const message = useMessage();
 const { t } = useI18n();
@@ -387,37 +393,21 @@ async function handleExport() {
 </script>
 
 <style scoped>
-.profiles-container {
-  padding: 8px;
-}
-
-.profiles-header {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 16px;
-}
-
-.profiles-grid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-}
-
 .profile-info {
   display: flex;
-  gap: 12px;
+  gap: var(--space-md);
   color: var(--n-text-color-2);
   font-size: 13px;
 }
 
 .profile-base {
-  background: rgba(0, 0, 0, 0.05);
-  padding: 2px 8px;
+  background: var(--color-surface);
+  padding: 2px var(--space-sm);
   border-radius: 12px;
   font-weight: 500;
 }
 
-:global(.dark) .profile-base {
-  background: rgba(255, 255, 255, 0.1);
+::global(.dark) .profile-base {
+  background: var(--color-surface-hover);
 }
 </style>

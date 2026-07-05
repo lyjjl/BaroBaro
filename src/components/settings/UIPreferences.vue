@@ -1,14 +1,13 @@
 <template>
   <n-grid :cols="1" :x-gap="16" :y-gap="24">
     <n-gi>
-      <!-- Language and Theme Settings -->
       <n-card class="form-section animate-fade-in">
         <template #header>
           <n-flex :size="12" align="center">
             <n-icon :size="20">
-              <settings-outline/>
+              <SettingsIcon/>
             </n-icon>
-            <n-text strong style="font-size: var(--text-lg);">
+            <n-text strong class="text-lg">
               {{ $t('settings.appearanceLanguage') }}
             </n-text>
           </n-flex>
@@ -18,9 +17,10 @@
           <n-form-item :label="$t('settings.languageLabel')" label-placement="left">
             <n-select
                 v-model:value="languageModel"
+                :aria-label="$t('settings.languageLabel')"
                 :options="[
-                  { label: lang_show_mapping[Language.EN], value: Language.EN },
-                  { label: lang_show_mapping[Language.ZH], value: Language.ZH }
+                  { label: langShowMapping[Language.EN], value: Language.EN },
+                  { label: langShowMapping[Language.ZH], value: Language.ZH },
                 ]"
             />
           </n-form-item>
@@ -28,10 +28,10 @@
           <n-form-item :label="$t('settings.themeLabel')" label-placement="left">
             <n-select
                 v-model:value="themeModel"
-                :options="
-                [
+                :aria-label="$t('settings.themeLabel')"
+                :options="[
                   { label: $t('settings.light'), value: Theme.Light },
-                  { label: $t('settings.dark'), value: Theme.Dark }
+                  { label: $t('settings.dark'), value: Theme.Dark },
                 ]"
             />
           </n-form-item>
@@ -40,14 +40,13 @@
     </n-gi>
 
     <n-gi>
-      <!-- Background Customization -->
       <n-card class="form-section animate-fade-in">
         <template #header>
           <n-flex :size="12" align="center">
             <n-icon :size="20">
-              <image-outline/>
+              <ImageIcon/>
             </n-icon>
-            <n-text strong style="font-size: var(--text-lg);">
+            <n-text strong class="text-lg">
               {{ $t('settings.backgroundCustomization') }}
             </n-text>
           </n-flex>
@@ -55,39 +54,46 @@
 
         <n-flex :size="16" vertical>
           <n-form-item :label="$t('settings.backgroundImage')" label-placement="left">
-            <n-input
-                v-model:value="backgroundImageModel"
-                :placeholder="$t('settings.noImageSelected')"
-                readonly
-                style="margin-right: 10px;"
-            />
-            <n-button @click="selectBackgroundImage">
-              {{ $t('settings.browseForImage') }}
-            </n-button>
-            <n-button
-                v-if="backgroundImageModel"
-                class="clear-button"
-                style="margin-left: 10px;"
-                type="error"
-                @click="clearBackgroundImage"
-            >
-              {{ $t('settings.clear') }}
-            </n-button>
+            <n-flex :size="8" align="center">
+              <n-input
+                  v-model:value="backgroundImageModel"
+                  :aria-label="$t('settings.backgroundImage')"
+                  :placeholder="$t('settings.noImageSelected')"
+                  readonly
+              />
+              <n-button
+                  :aria-label="$t('settings.browseForImage')"
+                  @click="selectBackgroundImage"
+              >
+                {{ $t('settings.browseForImage') }}
+              </n-button>
+              <n-button
+                  v-if="backgroundImageModel"
+                  :aria-label="$t('settings.clear')"
+                  class="clear-button"
+                  type="error"
+                  @click="clearBackgroundImage"
+              >
+                {{ $t('settings.clear') }}
+              </n-button>
+            </n-flex>
           </n-form-item>
 
           <n-form-item :label="$t('settings.backgroundOpacity')" label-placement="left">
             <n-slider
                 v-model:value="backgroundOpacityModel"
+                :aria-label="$t('settings.backgroundOpacity')"
                 :max="1"
                 :min="0"
-                :step="0.01"
+                :step="0.05"
             />
           </n-form-item>
 
           <n-form-item :label="$t('settings.backgroundBlur')" label-placement="left">
             <n-slider
                 v-model:value="backgroundBlurModel"
-                :max="100"
+                :aria-label="$t('settings.backgroundBlur')"
+                :max="20"
                 :min="0"
                 :step="1"
             />
@@ -96,9 +102,10 @@
           <n-form-item :label="$t('settings.foregroundOpacity')" label-placement="left">
             <n-slider
                 v-model:value="foregroundOpacityModel"
+                :aria-label="$t('settings.foregroundOpacity')"
                 :max="1"
                 :min="0"
-                :step="0.01"
+                :step="0.05"
             />
           </n-form-item>
         </n-flex>
@@ -110,98 +117,74 @@
 <script lang="ts" setup>
 import { ImageOutline, SettingsOutline } from "@vicons/ionicons5";
 import { open } from "@tauri-apps/plugin-dialog";
-import { computed, onMounted } from "vue";
+import { computed, inject, type Ref } from "vue";
 import { setTheme, setTransparent } from "../../composables/useTheme.ts";
-import { config, refresh_config } from "../../invokes.ts";
+import type { Config } from "../../proto/config.ts";
 import { Language, Theme, UIConfig } from "../../proto/config.ts";
 
-// Language mappings
-const lang_show_mapping: Record<Language, string> = {
+const SettingsIcon = SettingsOutline;
+const ImageIcon = ImageOutline;
+
+const langShowMapping: Record<Language, string> = {
 	[Language.EN]: "English",
 	[Language.ZH]: "中文",
 	[Language.UNRECOGNIZED]: "Unknown",
 };
 
-// Language model
+const draft = inject<Ref<Config>>("settingsDraft")!;
+
+function ensureUI(): NonNullable<Config["uiConfig"]> {
+	if (!draft.value.uiConfig) {
+		draft.value.uiConfig = UIConfig.fromPartial({});
+	}
+	return draft.value.uiConfig;
+}
+
 const languageModel = computed({
-	get: () => config.value.uiConfig?.language ?? Language.EN,
+	get: () => draft.value.uiConfig?.language ?? Language.EN,
 	set: (value) => {
-		if (!config.value.uiConfig) {
-			config.value.uiConfig = UIConfig.fromPartial({ language: value });
-		} else {
-			config.value.uiConfig.language = value;
-		}
+		ensureUI().language = value;
 		setTheme();
 	},
 });
 
-// Theme model
 const themeModel = computed({
-	get: () => config.value.uiConfig?.theme ?? Theme.Light,
+	get: () => draft.value.uiConfig?.theme ?? Theme.Light,
 	set: (value) => {
-		if (!config.value.uiConfig) {
-			config.value.uiConfig = UIConfig.fromPartial({ theme: value });
-		} else {
-			config.value.uiConfig.theme = value;
-		}
+		ensureUI().theme = value;
 		setTheme();
 	},
 });
 
-// Background image model
 const backgroundImageModel = computed({
-	get: () => config.value.uiConfig?.backgroundImage ?? "",
+	get: () => draft.value.uiConfig?.backgroundImage ?? "",
 	set: (value) => {
-		if (!config.value.uiConfig) {
-			config.value.uiConfig = UIConfig.fromPartial({ backgroundImage: value });
-		} else {
-			config.value.uiConfig.backgroundImage = value;
-		}
+		ensureUI().backgroundImage = value;
 	},
 });
 
-// Background opacity model
 const backgroundOpacityModel = computed({
-	get: () => config.value.uiConfig?.backgroundOpacity ?? 0.5,
+	get: () => draft.value.uiConfig?.backgroundOpacity ?? 0.5,
 	set: (value) => {
-		if (!config.value.uiConfig) {
-			config.value.uiConfig = UIConfig.fromPartial({
-				backgroundOpacity: value,
-			});
-		} else {
-			config.value.uiConfig.backgroundOpacity = value;
-		}
+		ensureUI().backgroundOpacity = value;
 	},
 });
 
-// Background blur model
 const backgroundBlurModel = computed({
-	get: () => config.value.uiConfig?.backgroundBlur ?? 0,
+	get: () => draft.value.uiConfig?.backgroundBlur ?? 0,
 	set: (value) => {
-		if (!config.value.uiConfig) {
-			config.value.uiConfig = UIConfig.fromPartial({ backgroundBlur: value });
-		} else {
-			config.value.uiConfig.backgroundBlur = value;
-		}
+		ensureUI().backgroundBlur = value;
 	},
 });
 
-// Foreground opacity model
 const foregroundOpacityModel = computed({
-	get: () => config.value.uiConfig?.foregroundOpacity ?? 0.4,
+	get: () => draft.value.uiConfig?.foregroundOpacity ?? 0.4,
 	set: (value) => {
-		if (!config.value.uiConfig) {
-			config.value.uiConfig = UIConfig.fromPartial({
-				foregroundOpacity: value,
-			});
-		} else {
-			config.value.uiConfig.foregroundOpacity = value;
-		}
+		ensureUI().foregroundOpacity = value;
 		setTransparent();
 	},
 });
 
-// Select background image
 const selectBackgroundImage = async () => {
 	try {
 		const selectedPath = await open({
@@ -212,29 +195,24 @@ const selectBackgroundImage = async () => {
 			],
 		});
 		if (selectedPath) {
-			backgroundImageModel.value = selectedPath;
+			backgroundImageModel.value = selectedPath as string;
 		}
 	} catch (error) {
 		console.error("Failed to select background image:", error);
 	}
 };
 
-// Clear background image
 const clearBackgroundImage = () => {
 	backgroundImageModel.value = "";
 };
-
-onMounted(async () => {
-	await refresh_config();
-});
 </script>
 
 <style scoped>
 .form-section {
-  transition: all var(--transition-base);
+	transition: all var(--transition-base);
 }
 
 .form-section:hover {
-  box-shadow: var(--shadow-sm);
+	box-shadow: var(--shadow-sm);
 }
 </style>

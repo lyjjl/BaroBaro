@@ -1,55 +1,62 @@
 <template>
-  <div>
-    <div style="padding: 8px">
-      <n-input
-          v-model:value="searchQuery"
-          :placeholder="$t('browse.searchPlaceholder')"
-          clearable
-          style="margin-bottom: 16px"
-      >
-        <template #prefix>
-          <n-icon>
-            <search-outline/>
-          </n-icon>
-        </template>
-      </n-input>
+  <div class="p-sm">
+    <n-input
+        v-model:value="searchQuery"
+        :placeholder="$t('browse.searchPlaceholder')"
+        class="m-md"
+        clearable
+    >
+      <template #prefix>
+        <n-icon>
+          <SearchIcon/>
+        </n-icon>
+      </template>
+    </n-input>
 
-      <n-spin :show="loading" style="width: 100%">
-        <n-empty v-if="!loading && filteredMods.length === 0" :description="$t('browse.noResults')"/>
+    <n-spin :show="loading" class="w-full">
+      <EmptyState
+          v-if="!loading && filteredMods.length === 0"
+          :description="$t('browse.noResults')"
+          :muted="true"
+      />
 
-        <div v-else class="browse-grid">
-          <n-card
-              v-for="mod in filteredMods"
-              :key="mod.publishedFileId"
-              :title="mod.title"
-              hoverable
-              size="small"
-          >
-            <template #cover>
-              <img
-                  v-if="mod.previewUrl"
-                  :alt="mod.title"
-                  :src="mod.previewUrl"
-                  style="height: 120px; object-fit: cover; width: 100%"
-              />
-            </template>
-            <div class="mod-meta">
-              <n-tag v-if="mod.subscriptions > 0" size="small" type="info">
-                {{ mod.subscriptions }} subs
-              </n-tag>
-              <n-tag v-if="mod.favorited > 0" size="small" type="warning">
-                {{ mod.favorited }} favs
-              </n-tag>
-            </div>
-            <template #action>
-              <n-button size="small" type="primary" @click="handleDownload(mod.publishedFileId)">
-                {{ $t('browse.download') }}
-              </n-button>
-            </template>
-          </n-card>
-        </div>
-      </n-spin>
-    </div>
+      <div v-else class="browse-grid">
+        <n-card
+            v-for="mod in filteredMods"
+            :key="mod.publishedFileId"
+            :title="mod.title"
+            hoverable
+            size="small"
+        >
+          <template #cover>
+            <img
+                v-if="mod.previewUrl"
+                :alt="mod.title"
+                :src="mod.previewUrl"
+                class="browse-cover"
+            />
+          </template>
+          <div class="browse-meta">
+            <n-tag v-if="mod.subscriptions > 0" size="small" type="info">
+              {{ mod.subscriptions }} subs
+            </n-tag>
+            <n-tag v-if="mod.favorited > 0" size="small" type="info">
+              {{ mod.favorited }} favs
+            </n-tag>
+          </div>
+          <template #action>
+            <n-button
+                :aria-label="$t('browse.download')"
+                size="small"
+                type="primary"
+                @click="handleDownload(mod.publishedFileId)"
+            >
+              {{ $t('browse.download') }}
+            </n-button>
+          </template>
+        </n-card>
+      </div>
+    </n-spin>
   </div>
 </template>
 
@@ -60,6 +67,9 @@ import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { download_mods, get_popular_mods } from "../../invokes.ts";
 import type { WorkshopItem } from "../../proto/workshop.ts";
+import EmptyState from "../utils/EmptyState.vue";
+
+const SearchIcon = SearchOutline;
 
 const message = useMessage();
 const { t } = useI18n();
@@ -98,16 +108,4 @@ async function handleDownload(id: number) {
 }
 </script>
 
-<style scoped>
-.browse-grid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-}
 
-.mod-meta {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-</style>

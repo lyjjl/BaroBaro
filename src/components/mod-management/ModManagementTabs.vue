@@ -3,7 +3,6 @@
       v-model:value="activeTab"
       animated
       justify-content="space-evenly"
-      style="height: 100%"
       type="line"
   >
 
@@ -11,8 +10,7 @@
         v-for="tab in tabs"
         :key="tab.id"
         :name="tab.id"
-        :tab="tab.name"
-        style="height: 100%">
+        :tab="tab.name">
 
       <component :is="tab.component"/>
     </n-tab-pane>

@@ -135,7 +135,9 @@
 		"steamPasswordPlaceholder": "Please enter your Steam password",
 		"parallelDownloadsPlaceholder": "Please enter the number of parallel downloads, 0 means unlimited.",
 		"loggingAndAdvanced": "Advanced Settings",
-		"installStrategy": "Installation Strategy"
+		"installStrategy": "Installation Strategy",
+		"passwordSet": "Password set (hidden — type to replace)",
+		"passwordStored": "Stored locally. Only sent to SteamCMD at login."
 	},
 	"tabs": {
 		"installMod": "Install Mod",
@@ -213,7 +215,20 @@
 		"modSelected": "Mod selected",
 		"creatingModList": "Creating mod list",
 		"updatingModList": "Updating mod list",
-		"deletingModList": "Deleting mod list"
+		"deletingModList": "Deleting mod list",
+		"profileSwitched": "Switched to profile \"{name}\"",
+		"profileCleared": "Active profile cleared",
+		"modlistRefreshed": "Mod list refreshed",
+		"workshopUpdated": "Workshop info updated",
+		"error": "Error",
+		"warning": "Warning",
+		"info": "Info",
+		"confirm": "Confirm",
+		"pleaseWait": "Please wait...",
+		"loadingFailed": "Loading failed",
+		"operationFailed": "Operation failed",
+		"networkError": "Network error",
+		"permissionDenied": "Permission denied"
 	},
 	"tooltips": {
 		"language": "Select your preferred language for the application interface",
@@ -224,7 +239,12 @@
 		"accentColor": "Choose the primary color for UI elements",
 		"backgroundImage": "Set a custom background image",
 		"backgroundOpacity": "Adjust the opacity of the background image",
-		"backgroundBlur": "Apply blur effect to the background image"
+		"backgroundBlur": "Apply blur effect to the background image",
+		"browseGamePath": "Select the game install directory",
+		"browseSteamCmdPath": "Select the SteamCMD install directory",
+		"parallelDownloads": "Set the number of parallel downloads",
+		"installStrategy": "Choose the mod install strategy",
+		"enableNotifications": "Enable or disable desktop notifications"
 	},
 	"version": {
 		"title": "BaroBaro",
@@ -242,7 +262,15 @@
 		"report_issues": "Report Issues",
 		"copyright_text": "© 2025 BaroBaro",
 		"license": "Source code is open under LGPL-3.0",
-		"disclaimer": "This software is provided as-is without warranty."
+		"disclaimer": "This software is provided as-is without warranty.",
+		"description": "A dedicated mod manager for Barotrauma, built on steamcmd.",
+		"author": "Author",
+		"buildDate": "Build Date",
+		"gitCommit": "Git Commit",
+		"rustVersion": "Rust Version",
+		"tauriVersion": "Tauri Version",
+		"buildProfile": "Build Profile",
+		"thankYou": "Thanks for using BaroBaro!"
 	},
 	"modCard": {
 		"version": "Version",
@@ -272,7 +300,11 @@
 		"saveOrder": "Save Order",
 		"orderSaved": "Order Saved",
 		"undo": "Undo",
-		"orderUndone": "Reorder undone"
+		"orderUndone": "Reorder undone",
+		"moveUp": "Move mod up",
+		"moveDown": "Move mod down",
+		"dragHandle": "Drag to reorder",
+		"refresh": "Refresh mod list"
 	},
 	"downloadMods": {
 		"modInput": "Mod ID or Link",
@@ -283,6 +315,7 @@
 		"empty": "No mods in queue",
 		"verified": "Verified",
 		"processAll": "Process All",
+		"cancelDownload": "Cancel",
 		"clearQueue": "Clear Queue",
 		"inputTitle": "Mod Analysis",
 		"queueCount": "{count} mods in queue"
@@ -315,5 +348,9 @@
 		"noResults": "No mods found",
 		"download": "Download",
 		"downloadStarted": "Download started"
+	},
+	"utils": {
+		"revealInFolder": "Reveal {path} in file manager",
+		"openUrl": "Open {url}"
 	}
 }

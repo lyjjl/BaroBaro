@@ -34,7 +34,7 @@
   <n-modal v-model:show="showIndividualDeleteDialog" :title="$t('modManagement.deleteMod')" preset="dialog">
     <div v-if="modToDelete">
       <p>{{ $t('modManagement.confirmDeleteSingle', {name: modToDelete.name}) }}</p>
-      <p style="margin-top: 8px; color: var(--n-text-color-2); font-size: 12px;">
+      <p class="dialog-helper-text">
         {{ $t('modManagement.deleteWarning') }}
       </p>
     </div>
@@ -48,7 +48,7 @@
   <n-modal v-model:show="showBulkDeleteDialog" :title="$t('modManagement.deleteMod')" preset="dialog">
     <div>
       <p>{{ $t('modManagement.confirmDeleteMultiple', {count: selectedMods.size}) }}</p>
-      <p style="margin-top: 8px; color: var(--n-text-color-2); font-size: 12px;">
+      <p class="dialog-helper-text">
         {{ $t('modManagement.deleteWarning') }}
       </p>
     </div>
@@ -160,21 +160,21 @@ onMounted(async () => {
 
 <style scoped>
 .rm-actions {
-  flex-shrink: 0;
+	flex-shrink: 0;
 }
 
 .rm-delete-btn {
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 6px rgba(244, 67, 54, 0.15);
+	border-radius: var(--radius-sm);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: var(--text-sm);
+	transition: all var(--transition-base);
+	box-shadow: 0 2px 6px var(--color-danger-soft);
 }
 
 .rm-delete-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(244, 67, 54, 0.25);
+	transform: scale(1.05);
+	box-shadow: 0 4px 12px var(--color-danger-soft-hover);
 }
 </style>

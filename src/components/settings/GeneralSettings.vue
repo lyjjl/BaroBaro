@@ -1,7 +1,5 @@
 <template>
   <n-grid :cols="1" :x-gap="16" :y-gap="16">
-
-
     <n-gi>
       <n-card class="animate-fade-in">
         <template #header>
@@ -12,54 +10,70 @@
           <n-form-item :label="$t('settings.gameHome')">
             <n-input-group>
               <n-input
-                  v-model:value="config.gameHome"
+                  v-model:value="draft.gameHome"
                   :placeholder="$t('settings.gameHomePlaceholder')"
                   readonly
               />
-              <n-button @click="browseGamePath">{{ $t('settings.browse') }}</n-button>
+              <n-button
+                  :aria-label="$t('settings.browse')"
+                  @click="browseGamePath"
+              >
+                {{ $t('settings.browse') }}
+              </n-button>
             </n-input-group>
           </n-form-item>
 
           <n-form-item :label="$t('settings.steamCmdHome')">
             <n-input-group>
               <n-input
-                  v-model:value="config.steamcmdHome"
+                  v-model:value="draft.steamcmdHome"
                   :placeholder="$t('settings.steamCmdHomePlaceholder')"
                   readonly
               />
-              <n-button @click="browseSteamCmdPath">{{ $t('settings.browse') }}</n-button>
+              <n-button
+                  :aria-label="$t('settings.browse')"
+                  @click="browseSteamCmdPath"
+              >
+                {{ $t('settings.browse') }}
+              </n-button>
             </n-input-group>
           </n-form-item>
 
           <n-form-item :label="$t('settings.steamUsername')">
             <n-input
-                v-model:value="steamcmd_uname"
+                v-model:value="steamcmdUsername"
+                :aria-label="$t('settings.steamUsername')"
                 :placeholder="$t('settings.steamUsernamePlaceholder')"
             />
           </n-form-item>
 
           <n-form-item :label="$t('settings.steamPassword')">
             <n-input
-                v-model:value="steamcmd_pwd"
-                :placeholder="$t('settings.steamPasswordPlaceholder')"
-                show-password-on="click"
+                v-model:value="steamcmdPassword"
+                :aria-label="$t('settings.steamPassword')"
+                :placeholder="passwordPlaceholder"
+                :show-password-on="'click'"
                 type="password"
             />
+            <p class="dialog-helper-text">
+              {{ $t('settings.passwordStored') }}
+            </p>
           </n-form-item>
 
           <n-form-item :label="$t('settings.parallelDownloads')">
             <n-input-number
                 v-model:value="parallel"
+                :aria-label="$t('settings.parallelDownloads')"
                 :max="10"
                 :min="1"
                 :placeholder="$t('settings.parallelDownloadsPlaceholder')"
             />
           </n-form-item>
 
-
           <n-form-item :label="$t('settings.installStrategy')">
             <n-select
                 v-model:value="installStrategy"
+                :aria-label="$t('settings.installStrategy')"
                 :options="installStrategyOptions"
                 style="width: 200px"
             />
@@ -78,14 +92,15 @@
           <n-form-item :label="$t('settings.logLevel')">
             <n-select
                 v-model:value="loglevel"
+                :aria-label="$t('settings.logLevel')"
                 :options="logLevelOptions"
-                style="width: 200px"
             />
           </n-form-item>
 
           <n-form-item :label="$t('settings.metadataRetrieveBatchsize')">
             <n-input-number
-                v-model:value="config.metadataRetrieveBatchsize"
+                v-model:value="metadataBatchSize"
+                :aria-label="$t('settings.metadataRetrieveBatchsize')"
                 :min="0"
                 :placeholder="$t('settings.metadataRetrieveBatchsizePlaceholder')"
             />
@@ -98,9 +113,10 @@
 
 <script lang="ts" setup>
 import { message, open } from "@tauri-apps/plugin-dialog";
-import { computed, onMounted } from "vue";
+import { computed, inject, onMounted, type Ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { config, refresh_config } from "../../invokes.ts";
+import { refresh_config } from "../../invokes.ts";
+import type { Config } from "../../proto/config.ts";
 import {
 	InstallStrategy,
 	installStrategyToJSON,
@@ -111,64 +127,69 @@ import {
 
 const { t } = useI18n();
 
+const draft = inject<Ref<Config>>("settingsDraft")!;
+
 const loglevel = computed({
-	get: () => config.value.loglevel,
+	get: () => draft.value.loglevel,
 	set: (newValue) => {
-		if (newValue === Level.UNRECOGNIZED) {
-			newValue = Level.Info;
-		}
-		config.value.loglevel = newValue;
+		if (newValue === Level.UNRECOGNIZED) newValue = Level.Info;
+		draft.value.loglevel = newValue;
 	},
 });
 
 const installStrategy = computed({
-	get: () => config.value.installStrategy,
+	get: () => draft.value.installStrategy,
 	set: (newValue) => {
-		if (newValue === InstallStrategy.UNRECOGNIZED) {
-			newValue = InstallStrategy.Copy;
-		}
-		config.value.installStrategy = newValue;
+		if (newValue === InstallStrategy.UNRECOGNIZED) newValue = InstallStrategy.Copy;
+		draft.value.installStrategy = newValue;
 	},
 });
 
-const steamcmd_uname = computed({
-	get: () => config.value.steamcmdConfig?.username ?? "",
+const steamcmdUsername = computed({
+	get: () => draft.value.steamcmdConfig?.username ?? "",
 	set: (newValue) => {
-		if (config.value.steamcmdConfig) {
-			config.value.steamcmdConfig.username = newValue;
+		if (!draft.value.steamcmdConfig) {
+			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({ username: newValue });
 		} else {
-			config.value.steamcmdConfig = SteamCmdConfig.fromPartial({
-				username: newValue,
-			});
+			draft.value.steamcmdConfig.username = newValue;
 		}
 	},
 });
 
-const steamcmd_pwd = computed({
-	get: () => config.value.steamcmdConfig?.password ?? "",
+const steamcmdPassword = computed({
+	get: () => draft.value.steamcmdConfig?.password ?? "",
 	set: (newValue) => {
-		if (config.value.steamcmdConfig) {
-			config.value.steamcmdConfig.password = newValue;
+		if (!draft.value.steamcmdConfig) {
+			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({ password: newValue });
 		} else {
-			config.value.steamcmdConfig = SteamCmdConfig.fromPartial({
-				password: newValue,
-			});
+			draft.value.steamcmdConfig.password = newValue;
 		}
 	},
 });
 
 const parallel = computed({
-	get: () => config.value.steamcmdConfig?.parallel ?? 1,
+	get: () => draft.value.steamcmdConfig?.parallel ?? 1,
 	set: (newValue) => {
-		if (config.value.steamcmdConfig) {
-			config.value.steamcmdConfig.parallel = newValue;
+		if (!draft.value.steamcmdConfig) {
+			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({ parallel: newValue });
 		} else {
-			config.value.steamcmdConfig = SteamCmdConfig.fromPartial({
-				parallel: newValue,
-			});
+			draft.value.steamcmdConfig.parallel = newValue;
 		}
 	},
 });
+
+const metadataBatchSize = computed({
+	get: () => (draft.value as any).metadataBatchSize ?? 0,
+	set: (newValue) => {
+		(draft.value as any).metadataBatchSize = newValue;
+	},
+});
+
+// Password UX: when a value is already stored, show a placeholder instead
+// of the actual value. Typing in the field writes the new value normally.
+const passwordPlaceholder = computed(() =>
+	steamcmdPassword.value ? t("settings.passwordSet") : t("settings.steamPasswordPlaceholder"),
+);
 
 const logLevelOptions = [
 	{ label: levelToJSON(Level.Trace), value: Level.Trace },
@@ -179,14 +200,8 @@ const logLevelOptions = [
 ];
 
 const installStrategyOptions = [
-	{
-		label: installStrategyToJSON(InstallStrategy.Copy),
-		value: InstallStrategy.Copy,
-	},
-	{
-		label: installStrategyToJSON(InstallStrategy.Link),
-		value: InstallStrategy.Link,
-	},
+	{ label: installStrategyToJSON(InstallStrategy.Copy), value: InstallStrategy.Copy },
+	{ label: installStrategyToJSON(InstallStrategy.Link), value: InstallStrategy.Link },
 ];
 
 const showError = async (title: string, error: any) => {
@@ -203,7 +218,7 @@ const browseGamePath = async () => {
 		});
 
 		if (selected) {
-			config.value.gameHome = selected as string;
+			draft.value.gameHome = selected as string;
 		}
 	} catch (error) {
 		await showError(t("settings.gamePathError"), error);
@@ -219,12 +234,14 @@ const browseSteamCmdPath = async () => {
 		});
 
 		if (selected) {
-			config.value.steamcmdHome = selected as string;
+			draft.value.steamcmdHome = selected as string;
 		}
 	} catch (error) {
 		await showError(t("settings.steamCmdPathError"), error);
 	}
 };
 
-onMounted(refresh_config);
+onMounted(() => {
+	refresh_config();
+});
 </script>

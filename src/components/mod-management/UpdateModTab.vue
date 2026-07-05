@@ -32,7 +32,7 @@
   <n-modal v-model:show="showUpdateDialog" :title="$t('modManagement.updateMod')" preset="dialog">
     <div>
       <p>{{ $t('modManagement.confirmUpdateMultiple', {count: selectedMods.size}) }}</p>
-      <p style="margin-top: 8px; color: var(--n-text-color-2); font-size: 12px;">
+      <p class="dialog-helper-text">
         {{ $t('modManagement.updateWarning') }}
       </p>
     </div>
