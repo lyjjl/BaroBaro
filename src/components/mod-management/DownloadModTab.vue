@@ -1,8 +1,8 @@
 <template>
-  <n-grid cols="2" style="height: 100%" x-gap="16" y-gap="8">
+  <n-grid cols="2" :x-gap="16" :y-gap="8">
     <!-- Left Column: Input Form -->
     <n-gi>
-      <n-card :title="$t('downloadMods.inputTitle')" embedded style="height: 100%">
+      <n-card :title="$t('downloadMods.inputTitle')" embedded>
         <n-input
             v-model:value="modInput"
             :autosize="{ minRows: 7, maxRows: 18 }"
@@ -25,39 +25,40 @@
 
     <!-- Right Column: Mod Queue -->
     <n-gi>
-      <n-card :title="$t('downloadMods.queueTitle')" embedded style="height: 100%">
+      <n-card :title="$t('downloadMods.queueTitle')" embedded>
         <template #header-extra>
           <n-tag size="small">
             {{ $t('downloadMods.queueCount', {count: modQueue.length}) }}
           </n-tag>
         </template>
         <template #default>
-
-          <n-scrollbar style="height: 40vh">
-            <n-list v-if="modQueue.length > 0">
-              <n-list-item v-for="(mod, index) in modQueue" :key="index">
-
-                <WorkshopItemDisplay :item="mod" style="padding: 10px"/>
-
-                <template #suffix>
-                  <n-button size="large" text @click="removeFromQueue(index)">
-                    <n-icon size="2em">
-                      <close-outline/>
-                    </n-icon>
-                  </n-button>
-                </template>
-              </n-list-item>
-            </n-list>
-            <!-- Empty state when no mods in queue -->
-            <n-empty v-else :content="$t('downloadMods.empty')" style="margin-top: 20px"/>
-
-          </n-scrollbar>
+          <n-list v-if="modQueue.length > 0">
+            <n-list-item v-for="(mod, index) in modQueue" :key="index">
+              <WorkshopItemDisplay :item="mod" class="p-sm"/>
+              <template #suffix>
+                <n-button
+                    :aria-label="$t('app.delete')"
+                    size="large"
+                    text
+                    @click="removeFromQueue(index)"
+                >
+                  <n-icon size="2em">
+                    <close-outline/>
+                  </n-icon>
+                </n-button>
+              </template>
+            </n-list-item>
+          </n-list>
+          <n-empty v-else :content="$t('downloadMods.empty')" class="m-md"/>
         </template>
 
         <template #footer>
-          <n-space style="margin-top: 0.8em">
-            <n-button :loading="isProcessing" type="success" @click="processQueue">
+          <n-space class="m-sm">
+            <n-button :loading="isProcessing" :disabled="isCancelling" type="success" @click="processQueue">
               {{ $t('downloadMods.processAll') }}
+            </n-button>
+            <n-button v-if="isProcessing" :loading="isCancelling" type="error" @click="cancelDownload">
+              {{ $t('downloadMods.cancelDownload') }}
             </n-button>
             <n-button @click="clearQueue">
               {{ $t('downloadMods.clearQueue') }}
@@ -65,8 +66,6 @@
           </n-space>
         </template>
       </n-card>
-
-
     </n-gi>
   </n-grid>
 </template>
@@ -79,6 +78,7 @@ import { getSteamWorkshopId } from "../../composables/network.ts";
 import { type ModItem, ModStatus } from "../../composables/workshop.ts";
 import {
 	download_mods,
+	cancel_download,
 	get_workshop_items,
 	install_mods,
 	is_barotrauma_mod,
@@ -98,6 +98,8 @@ const modQueue = ref<ModItem[]>([]);
 // Loading states for UI feedback
 const isAddingMods = ref<boolean>(false); // True while parsing and adding mods
 const isProcessing = ref<boolean>(false); // True while downloading mods
+const isCancelling = ref<boolean>(false); // True while cancelling
+
 
 /**
  * Parses a single line of user input into a ModItem object.
@@ -338,6 +340,27 @@ const processQueue = async () => {
 			ModStatus.Error,
 		);
 	} finally {
+		isProcessing.value = false;
+	}
+};
+
+/**
+ * Cancels the currently in-flight download.
+ */
+const cancelDownload = async () => {
+	isCancelling.value = true;
+	try {
+		await cancel_download();
+		message.info("Download cancelled.");
+		updateModStatus(
+			(mod) => mod.status === ModStatus.Downloading,
+			ModStatus.Error,
+		);
+	} catch (error) {
+		console.error("Cancel failed:", error);
+		message.error("Failed to cancel download.");
+	} finally {
+		isCancelling.value = false;
 		isProcessing.value = false;
 	}
 };

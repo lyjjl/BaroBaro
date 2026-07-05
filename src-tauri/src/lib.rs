@@ -49,7 +49,8 @@ pub fn run() -> Result<(), String> {
             detect_mod_conflicts,
             check_workshop_updates,
             check_network_status,
-            get_popular_mods
+            get_popular_mods,
+            cancel_download
         ])
         .run(tauri::generate_context!())
         .map_err(|e| e.to_string())?;

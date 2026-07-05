@@ -17,7 +17,7 @@ use std::str::FromStr;
 use std::time::SystemTime;
 
 use crate::build_info::BuildInfo;
-use crate::once::{BARO_MANAGER, STEAM_WORKSHOP_CLIENT, STEAMCMD_MANAGER};
+use crate::once::{BARO_MANAGER, DOWNLOAD_CANCEL, STEAM_WORKSHOP_CLIENT, STEAMCMD_MANAGER};
 use constants::{BAROTRAUMA_GAME_ID, GLOBAL_CONFIG_FILE, ROAMING};
 use futures::TryFutureExt;
 use futures::future::try_join_all;
@@ -272,9 +272,22 @@ pub async fn list_enabled_mods() -> Result<Vec<BarotraumaMod>, String> {
 #[tauri::command]
 pub async fn download_mods(mods: Vec<u64>) -> Result<(), String> {
     let conf: Config = read_config()?;
+    let parallel = conf.steamcmd_config.as_ref().map(|c| c.parallel).unwrap_or(1);
+    info!(
+        mod_count = mods.len(),
+        mod_ids = ?mods,
+        steamcmd_home = %conf.steamcmd_home,
+        parallel,
+        game_id = BAROTRAUMA_GAME_ID,
+        "download_mods: command invoked"
+    );
 
-    info!("Starting to download mods: {:?}", mods);
-    STEAMCMD_MANAGER
+    let cancel_token = {
+        let mut tok = DOWNLOAD_CANCEL.write().await;
+        *tok = tokio_util::sync::CancellationToken::new();
+        tok.clone()
+    };
+    let result = STEAMCMD_MANAGER
         .write()
         .await
         .set_steamcmd_home(
@@ -284,9 +297,23 @@ pub async fn download_mods(mods: Vec<u64>) -> Result<(), String> {
         .download_mod_par(
             BAROTRAUMA_GAME_ID,
             mods,
-            conf.steamcmd_config.unwrap().parallel as usize,
+            parallel as usize,
+            cancel_token,
         )
-        .await
+        .await;
+
+    match &result {
+        Ok(()) => info!("download_mods: completed successfully"),
+        Err(e) => info!(error = %e, "download_mods: failed"),
+    }
+    result
+}
+
+/// Cancels any in-flight SteamCMD download.
+#[tauri::command]
+pub async fn cancel_download() {
+    debug!("cancel_download: command invoked");
+    DOWNLOAD_CANCEL.read().await.cancel();
 }
 #[tauri::command]
 pub async fn list_mod_lists() -> Result<Vec<ModList>, String> {
@@ -377,6 +404,13 @@ pub async fn is_barotrauma_mod(item_id: u64) -> Result<bool, String> {
 #[tauri::command]
 pub async fn install_mods(mod_ids: Vec<u64>) -> Result<(), String> {
     let conf: Config = read_config()?;
+    debug!(
+        mod_count = mod_ids.len(),
+        mod_ids = ?mod_ids,
+        install_strategy = conf.install_strategy,
+        game_id = BAROTRAUMA_GAME_ID,
+        "install_mods: command invoked"
+    );
 
     let fut: Vec<_> = mod_ids
         .iter()
@@ -393,36 +427,52 @@ pub async fn install_mods(mod_ids: Vec<u64>) -> Result<(), String> {
                             .file_name()
                             .ok_or_else(|| "Invalid mod directory name".to_string())?,
                     );
+                    debug!(item_id, src = %mod_dir.display(), dest = %dest.display(), "install_mods: copying workshop item");
                     copy_dir_recursive(&mod_dir, &dest)
-                        .map_err(|e| format!("{}, failed to copy mod.", e))
+                        .map_err(|e| {
+                            debug!(item_id, error = %e, "install_mods: copy failed");
+                            format!("{}, failed to copy mod.", e)
+                        })
                 }
                 s if InstallStrategy::Link as i32 == s => {
                     #[cfg(target_os = "windows")]
                     let linker = tokio::fs::symlink_dir;
                     #[cfg(target_os = "linux")]
                     let linker = tokio::fs::symlink;
-                    linker(
-                        STEAMCMD_MANAGER
-                            .read()
-                            .await
-                            .workshop_item_dir(BAROTRAUMA_GAME_ID, item_id)?,
-                        BARO_MANAGER
-                            .read()
-                            .await
-                            .mod_dir()?
-                            .join(item_id.to_string()),
-                    )
+                    let src = STEAMCMD_MANAGER
+                        .read()
+                        .await
+                        .workshop_item_dir(BAROTRAUMA_GAME_ID, item_id)?;
+                    let dest = BARO_MANAGER
+                        .read()
+                        .await
+                        .mod_dir()?
+                        .join(item_id.to_string());
+                    debug!(item_id, src = %src.display(), dest = %dest.display(), "install_mods: symlinking workshop item");
+                    linker(src, dest)
                     .await
-                    .map_err(|e| format!("{}, failed to symlink mod.", e))
+                    .map_err(|e| {
+                        debug!(item_id, error = %e, "install_mods: symlink failed");
+                        format!("{}, failed to symlink mod.", e)
+                    })
                 }
-                _ => Err("Invalid install strategy".to_string()),
+                other => {
+                    debug!(strategy = other, "install_mods: invalid install strategy");
+                    Err("Invalid install strategy".to_string())
+                }
             }
         })
         .collect();
 
-    try_join_all(fut).await?;
+    let results = try_join_all(fut).await;
+    match &results {
+        Ok(_) => debug!(mod_count = mod_ids.len(), "install_mods: all mods installed successfully"),
+        Err(e) => debug!(error = %e, "install_mods: one or more mods failed to install"),
+    }
+    results?;
 
     // Refresh the mod list so newly installed mods are discoverable
+    debug!("install_mods: refreshing mod list");
     BARO_MANAGER.write().await.refresh_mods()?;
 
     // Compute and persist hashes for the installed mods
@@ -431,11 +481,15 @@ pub async fn install_mods(mod_ids: Vec<u64>) -> Result<(), String> {
         let manager = BARO_MANAGER.read().await;
         for &mod_id in &mod_ids {
             if let Ok(hash) = manager.get_mod_hash(mod_id) {
+                debug!(mod_id, hash = %hash, "install_mods: computed hash for installed mod");
                 cache.insert(mod_id, hash);
+            } else {
+                debug!(mod_id, "install_mods: failed to compute hash");
             }
         }
     }
     save_hash_cache(&cache)?;
+    debug!("install_mods: completed");
 
     Ok(())
 }

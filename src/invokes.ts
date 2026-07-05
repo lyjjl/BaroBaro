@@ -39,6 +39,10 @@ export async function download_mods(mods: number[]) {
 	await invoke("download_mods", { mods });
 }
 
+export async function cancel_download() {
+	await invoke("cancel_download");
+}
+
 export async function list_mod_lists() {
 	mod_lists.value = await invoke("list_mod_lists");
 }

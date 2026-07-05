@@ -374,6 +374,7 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
  "tokio",
+ "tokio-util",
  "transmission",
 ]
 
@@ -4572,6 +4573,8 @@ dependencies = [
  "futures",
  "tempfile",
  "tokio",
+ "tokio-util",
+ "tracing",
 ]
 
 [[package]]
