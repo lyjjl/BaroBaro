@@ -176,7 +176,8 @@
 		"allAlreadyUpToDate": "所有所选模组已是最新",
 		"someUpToDate": "{updated} 个已更新, {uptodate} 个已是最新",
 		"noInstalledMods": "未找到已安装的模组。",
-		"localModsNotUpdatable": "没有 Workshop ID 的本地 Mod 无法自动更新。"
+		"localModsNotUpdatable": "没有 Workshop ID 的本地 Mod 无法自动更新。",
+		"localModsNotBulkDeleted": "没有 Workshop ID 的本地 Mod 需要逐个删除。"
 	},
 	"profiles": {
 		"title": "模组配置",

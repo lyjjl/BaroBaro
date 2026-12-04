@@ -176,7 +176,8 @@
 		"allAlreadyUpToDate": "All selected mods are already up to date",
 		"someUpToDate": "{updated} updated, {uptodate} already up to date",
 		"noInstalledMods": "No installed mods found.",
-		"localModsNotUpdatable": "Local mods without a Workshop id cannot be updated automatically."
+		"localModsNotUpdatable": "Local mods without a Workshop id cannot be updated automatically.",
+		"localModsNotBulkDeleted": "Local mods without a Workshop id must be deleted one by one."
 	},
 	"profiles": {
 		"title": "Mod Profiles",

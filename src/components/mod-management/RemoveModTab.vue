@@ -64,6 +64,7 @@
 <script lang="ts" setup>
 import { useMessage } from "naive-ui";
 import { onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
 import {
 	installed_mod,
 	list_installed_mods,
@@ -74,6 +75,7 @@ import type { BarotraumaMod } from "../../proto/mods.ts";
 import ModGrid from "./ModGrid.vue";
 
 const message = useMessage();
+const { t } = useI18n();
 
 // Selection management
 const selectedMods = ref(new Set<number>());
@@ -143,8 +145,13 @@ async function confirmBulkDelete() {
 	if (selectedMods.value.size === 0) return;
 
 	isDeleting.value = true;
-	const modIds = Array.from(selectedMods.value);
+	const modIds = Array.from(selectedMods.value).filter((id) => id > 0);
 	const selectedModCount = modIds.length;
+	if (selectedModCount === 0) {
+		message.warning(t("modManagement.localModsNotBulkDeleted"));
+		isDeleting.value = false;
+		return;
+	}
 
 	try {
 		await uninstall_mods(modIds);
