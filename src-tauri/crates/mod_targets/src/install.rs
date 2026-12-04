@@ -732,10 +732,12 @@ mod tests {
         let source = write_mod(dir.path(), "321");
         let socket_path = source.join("socket");
         let _listener = std::os::unix::net::UnixListener::bind(&socket_path).unwrap();
-        let destination = dir.path().join("LocalMods");
-        let error = install(&request(&source, &destination, Strategy::Copy)).unwrap_err();
-        assert!(error.contains("Unsupported special file"));
-        assert!(!destination.join("321").exists());
+        for strategy in [Strategy::Copy, Strategy::Hardlink] {
+            let destination = dir.path().join(format!("LocalMods-{}", strategy.as_str()));
+            let error = install(&request(&source, &destination, strategy)).unwrap_err();
+            assert!(error.contains("Unsupported special file"));
+            assert!(!destination.join("321").exists());
+        }
     }
 
     #[test]

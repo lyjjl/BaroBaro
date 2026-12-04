@@ -172,6 +172,9 @@ export async function load_servers() {
 export async function set_current_target(id: string | null) {
 	current_target.value = id;
 	localStorage.setItem("barobaro.target", id ?? "client");
+	installed_mod.value = [];
+	enabled_mods.value = [];
+	mod_lists.value = [];
 	await invoke("set_active_server", { id });
 	await reload_target_data();
 }
