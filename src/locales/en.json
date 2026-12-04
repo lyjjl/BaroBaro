@@ -302,9 +302,6 @@
 		"size": "Size",
 		"subscribers": "Subscribers",
 		"likes": "Likes",
-		"version": "Version",
-		"gameVersion": "Game version",
-		"workshopId": "Workshop ID",
 		"hash": "Hash verification",
 		"hashVerified": "Hash matches",
 		"hashMismatch": "Hash mismatch",
@@ -312,14 +309,11 @@
 		"hashNotProvided": "No expected hash",
 		"hashUnknown": "Not verified",
 		"noPreview": "No preview image",
-		"homeDir": "Home directory",
 		"hashMissing": "Missing files",
-		"status": "Status",
-		"enabled": "Enabled",
-		"disabled": "Disabled",
-		"loadOrder": "order {order}",
 		"fileCount": "Files",
-		"contentEntries": "Content entries"
+		"contentEntries": "Content entries",
+		"description": "Description",
+		"lastUpdated": "Last updated"
 	},
 	"modList": {
 		"title": "Mod List",

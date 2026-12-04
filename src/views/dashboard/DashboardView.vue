@@ -162,7 +162,10 @@ async function refreshAdvisories() {
 }
 
 onMounted(refreshAdvisories);
-watch(current_target, refreshAdvisories);
+watch(current_target, () => {
+	curMod.value = null;
+	refreshAdvisories();
+});
 
 function handleModClick(mod: BarotraumaMod) {
 	curMod.value = mod;

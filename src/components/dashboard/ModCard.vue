@@ -39,7 +39,6 @@
           </n-tag>
           <n-tag
               v-if="mod.hashStatus === HashStatus.Mismatch"
-              :title="mod.hashDetail ?? undefined"
               class="mod-badge"
               round
               size="small"
@@ -49,7 +48,6 @@
           </n-tag>
           <n-tag
               v-else-if="mod.hashStatus === HashStatus.Missing"
-              :title="mod.hashDetail ?? undefined"
               class="mod-badge"
               round
               size="small"

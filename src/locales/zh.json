@@ -302,9 +302,6 @@
 		"size": "大小",
 		"subscribers": "订阅数",
 		"likes": "点赞数",
-		"version": "版本",
-		"gameVersion": "游戏版本",
-		"workshopId": "创意工坊 ID",
 		"hash": "哈希校验",
 		"hashVerified": "哈希符合",
 		"hashMismatch": "哈希不符合",
@@ -312,14 +309,11 @@
 		"hashNotProvided": "未提供预期哈希",
 		"hashUnknown": "未校验",
 		"noPreview": "无预览图",
-		"homeDir": "主目录",
 		"hashMissing": "文件缺失",
-		"status": "状态",
-		"enabled": "已启用",
-		"disabled": "未启用",
-		"loadOrder": "顺序 {order}",
 		"fileCount": "文件数",
-		"contentEntries": "内容条目"
+		"contentEntries": "内容条目",
+		"description": "描述",
+		"lastUpdated": "最后更新"
 	},
 	"modList": {
 		"title": "模组列表",
