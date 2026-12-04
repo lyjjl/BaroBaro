@@ -53,27 +53,6 @@
             </n-input-group>
           </n-form-item>
 
-          <n-form-item :label="$t('settings.steamUsername')">
-            <n-input
-                v-model:value="steamcmdUsername"
-                :aria-label="$t('settings.steamUsername')"
-                :placeholder="$t('settings.steamUsernamePlaceholder')"
-            />
-          </n-form-item>
-
-          <n-form-item :label="$t('settings.steamPassword')">
-            <n-input
-                v-model:value="steamcmdPassword"
-                :aria-label="$t('settings.steamPassword')"
-                :placeholder="passwordPlaceholder"
-                :show-password-on="'click'"
-                type="password"
-            />
-            <p class="dialog-helper-text">
-              {{ $t('settings.passwordStored') }}
-            </p>
-          </n-form-item>
-
           <n-form-item :label="$t('settings.parallelDownloads')">
             <n-input-number
                 v-model:value="parallel"
@@ -162,32 +141,6 @@ const installStrategy = computed({
 	},
 });
 
-const steamcmdUsername = computed({
-	get: () => draft.value.steamcmdConfig?.username ?? "",
-	set: (newValue) => {
-		if (!draft.value.steamcmdConfig) {
-			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({
-				username: newValue,
-			});
-		} else {
-			draft.value.steamcmdConfig.username = newValue;
-		}
-	},
-});
-
-const steamcmdPassword = computed({
-	get: () => draft.value.steamcmdConfig?.password ?? "",
-	set: (newValue) => {
-		if (!draft.value.steamcmdConfig) {
-			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({
-				password: newValue,
-			});
-		} else {
-			draft.value.steamcmdConfig.password = newValue;
-		}
-	},
-});
-
 const parallel = computed({
 	get: () => draft.value.steamcmdConfig?.parallel ?? 1,
 	set: (newValue) => {
@@ -207,14 +160,6 @@ const metadataBatchSize = computed({
 		(draft.value as any).metadataBatchSize = newValue;
 	},
 });
-
-// Password UX: when a value is already stored, show a placeholder instead
-// of the actual value. Typing in the field writes the new value normally.
-const passwordPlaceholder = computed(() =>
-	steamcmdPassword.value
-		? t("settings.passwordSet")
-		: t("settings.steamPasswordPlaceholder"),
-);
 
 const logLevelOptions = [
 	{ label: levelToJSON(Level.Trace), value: Level.Trace },

@@ -77,22 +77,71 @@ impl ClientLayout {
     /// The directory does not have to exist yet; `data_dir_exists` and
     /// `config_exists` let callers decide whether they can proceed.
     pub fn detect(data_dir: &Path) -> Result<Self, String> {
+        Self::detect_with_env(data_dir, &DetectEnv::from_process())
+    }
+
+    /// Detects the client layout with explicit environment paths.
+    ///
+    /// Barotrauma keeps `LocalMods`, `ModLists` and `config_player.xml` in the
+    /// game installation directory, but downloads Workshop content into the
+    /// user data directory (XDG or the Flatpak equivalent). Both locations are
+    /// returned as sources so downloaded mods can be reused.
+    pub fn detect_with_env(data_dir: &Path, env: &DetectEnv) -> Result<Self, String> {
         if data_dir.as_os_str().is_empty() {
             return Err("The Barotrauma client data directory is not configured.".into());
         }
         let data_dir_exists = data_dir.is_dir();
         let config_file = data_dir.join(PLAYER_CONFIG_FILE);
+
+        let mut workshop_candidates = vec![
+            data_dir
+                .join(WORKSHOP_MODS_DIR)
+                .join(WORKSHOP_INSTALLED_DIR),
+        ];
+        if let Some(data_home) = env.xdg_data_home.as_deref() {
+            workshop_candidates.push(
+                data_home
+                    .join(DAEDALIC_DIR)
+                    .join(BAROTRAUMA_DIR)
+                    .join(WORKSHOP_MODS_DIR)
+                    .join(WORKSHOP_INSTALLED_DIR),
+            );
+        }
+        if let Some(home) = env.home.as_deref() {
+            workshop_candidates.push(
+                home.join(".local")
+                    .join("share")
+                    .join(DAEDALIC_DIR)
+                    .join(BAROTRAUMA_DIR)
+                    .join(WORKSHOP_MODS_DIR)
+                    .join(WORKSHOP_INSTALLED_DIR),
+            );
+            workshop_candidates.push(
+                home.join(".var")
+                    .join("app")
+                    .join("com.valvesoftware.Steam")
+                    .join(".local")
+                    .join("share")
+                    .join(DAEDALIC_DIR)
+                    .join(BAROTRAUMA_DIR)
+                    .join(WORKSHOP_MODS_DIR)
+                    .join(WORKSHOP_INSTALLED_DIR),
+            );
+        }
+        let mut workshop_installed_dirs = Vec::new();
+        for candidate in workshop_candidates {
+            if !workshop_installed_dirs.contains(&candidate) {
+                workshop_installed_dirs.push(candidate);
+            }
+        }
+
         Ok(Self {
             data_dir: data_dir.to_path_buf(),
             config_exists: config_file.is_file(),
             config_file,
             local_mods_dir: data_dir.join(LOCAL_MODS_DIR),
             mod_lists_dir: data_dir.join(MOD_LISTS_DIR),
-            workshop_installed_dirs: vec![
-                data_dir
-                    .join(WORKSHOP_MODS_DIR)
-                    .join(WORKSHOP_INSTALLED_DIR),
-            ],
+            workshop_installed_dirs,
             data_dir_exists,
         })
     }
@@ -809,7 +858,14 @@ mod tests {
         )
         .unwrap();
 
-        let layout = ClientLayout::detect(&data).unwrap();
+        let layout = ClientLayout::detect_with_env(
+            &data,
+            &DetectEnv {
+                xdg_data_home: Some(root.path().join("xdg")),
+                home: Some(root.path().join("home")),
+            },
+        )
+        .unwrap();
         let source = ModSource::from_client(&layout);
         let mods = source.scan();
         assert_eq!(mods.len(), 2);
@@ -818,6 +874,38 @@ mod tests {
         assert_eq!(mods[1].folder, "222");
         assert!(source.find("111").is_some());
         assert!(source.find("../111").is_none());
+    }
+
+    #[test]
+    fn client_layout_adds_xdg_workshop_cache() {
+        let root = TempDir::new().unwrap();
+        let install = root.path().join("steamapps/common/Barotrauma");
+        let data_home = root.path().join("xdg");
+        fs::create_dir_all(install.join(LOCAL_MODS_DIR)).unwrap();
+        let workshop = data_home
+            .join(DAEDALIC_DIR)
+            .join(BAROTRAUMA_DIR)
+            .join(WORKSHOP_MODS_DIR)
+            .join(WORKSHOP_INSTALLED_DIR);
+        fs::create_dir_all(workshop.join("333")).unwrap();
+        fs::write(
+            workshop.join("333").join(FILELIST_FILE),
+            b"<contentpackage/>",
+        )
+        .unwrap();
+
+        let layout = ClientLayout::detect_with_env(
+            &install,
+            &DetectEnv {
+                xdg_data_home: Some(data_home),
+                home: Some(root.path().join("home")),
+            },
+        )
+        .unwrap();
+        let mods = ModSource::from_client(&layout).scan();
+        assert_eq!(mods.len(), 1);
+        assert_eq!(mods[0].folder, "333");
+        assert_eq!(mods[0].origin, workshop);
     }
 
     #[test]

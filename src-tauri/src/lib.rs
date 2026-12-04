@@ -1,4 +1,5 @@
 mod commands;
+mod discovery;
 mod once;
 
 use configuration::{Config, Level};
@@ -21,6 +22,7 @@ pub fn run() -> Result<(), String> {
         .invoke_handler(tauri::generate_handler![
             read_config,
             write_config,
+            discover_paths,
             list_installed_mods,
             download_mods,
             list_mod_lists,

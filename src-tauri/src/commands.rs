@@ -32,6 +32,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::build_info::BuildInfo;
+use crate::discovery::DiscoveredPaths;
 use crate::once::{DOWNLOAD_CANCEL, STEAM_WORKSHOP_CLIENT};
 use steam_api::WorkshopItem;
 use steamcmd_rs::SteamCMD;
@@ -70,14 +71,21 @@ fn read_config_internal() -> Result<Config, String> {
             .map_err(|e| format!("{e}, failed to parse config file."))?;
         let before = config.clone();
         config.migrate();
-        if config != before
+        let discovered = crate::discovery::apply_to_config(&mut config);
+        if (config != before || discovered)
             && let Err(error) = write_config_file(&config)
         {
-            warn!(error = %error, "Migrated config could not be saved; using the in-memory value");
+            warn!(error = %error, "Migrated or discovered config could not be saved; using the in-memory value");
         }
         Ok(config)
     } else {
-        Ok(Config::default_settings())
+        let mut config = Config::default_settings();
+        if crate::discovery::apply_to_config(&mut config)
+            && let Err(error) = write_config_file(&config)
+        {
+            warn!(error = %error, "Discovered config could not be saved; using the in-memory value");
+        }
+        Ok(config)
     }
 }
 
@@ -397,6 +405,13 @@ pub fn read_config() -> Result<Config, String> {
 #[tauri::command]
 pub fn get_default_config() -> Config {
     Config::default_settings()
+}
+
+/// Returns paths found in common Steam/SteamCMD/Barotrauma locations.
+/// Discovery only inspects known roots and Steam library metadata.
+#[tauri::command]
+pub fn discover_paths() -> DiscoveredPaths {
+    crate::discovery::discover()
 }
 
 /// Lists installed mods for the client or one dedicated server.
@@ -1906,6 +1921,19 @@ pub fn restore_config_backup_command(
 // SteamCMD downloads, workshop browsing and misc
 // ---------------------------------------------------------------------------
 
+fn missing_downloads(steamcmd: &SteamCMD, mod_ids: &[u64]) -> Vec<u64> {
+    mod_ids
+        .iter()
+        .copied()
+        .filter(|mod_id| {
+            steamcmd
+                .workshop_item_dir(BAROTRAUMA_GAME_ID, *mod_id)
+                .map(|dir| !dir.join(constants::MOD_FILELIST_FILE).is_file())
+                .unwrap_or(true)
+        })
+        .collect()
+}
+
 #[tauri::command]
 pub async fn download_mods(mods: Vec<u64>) -> Result<(), String> {
     let config = read_config_internal()?;
@@ -1930,11 +1958,31 @@ pub async fn download_mods(mods: Vec<u64>) -> Result<(), String> {
     };
     let steamcmd = steamcmd_for(&config);
     steamcmd.executable_path()?;
+    if !config.steamcmd_home.trim().is_empty() {
+        fs::create_dir_all(config.steamcmd_home.trim()).map_err(|e| {
+            format!(
+                "Failed to create SteamCMD directory {}: {e}",
+                config.steamcmd_home
+            )
+        })?;
+    }
+    let expected_mods = mods.clone();
     let result = steamcmd
         .download_mod_par(BAROTRAUMA_GAME_ID, mods, parallel as usize, cancel_token)
         .await;
     match &result {
-        Ok(()) => info!("download_mods: completed successfully"),
+        Ok(()) => {
+            let missing = missing_downloads(&steamcmd_for(&config), &expected_mods);
+            if !missing.is_empty() {
+                let message = format!(
+                    "SteamCMD exited successfully, but these Workshop items were not downloaded: {missing:?}. \
+                     They may be private, hidden, removed, or not accessible with anonymous login."
+                );
+                info!(error = %message, "download_mods: incomplete");
+                return Err(message);
+            }
+            info!("download_mods: completed successfully");
+        }
         Err(error) => info!(error = %error, "download_mods: failed"),
     }
     result
@@ -2073,6 +2121,22 @@ mod tests {
         let (applied, missing) = resolve_profile_folders(&profile, &mods);
         assert_eq!(applied, vec!["333".to_string(), "111".to_string()]);
         assert_eq!(missing, vec!["Missing".to_string()]);
+    }
+
+    #[test]
+    fn detects_workshop_items_missing_after_a_successful_script() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let steamcmd = SteamCMD::new(dir.path().to_path_buf());
+        let item = steamcmd.workshop_item_dir(BAROTRAUMA_GAME_ID, 1).unwrap();
+        fs::create_dir_all(&item).unwrap();
+        fs::write(
+            item.join(constants::MOD_FILELIST_FILE),
+            b"<contentpackage/>",
+        )
+        .unwrap();
+
+        assert!(missing_downloads(&steamcmd, &[1]).is_empty());
+        assert_eq!(missing_downloads(&steamcmd, &[1, 2]), vec![2]);
     }
 
     #[test]

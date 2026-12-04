@@ -42,6 +42,12 @@ impl Config {
     /// entries are validated so a hand-edited or partially written config
     /// cannot produce duplicate ids.
     pub fn migrate(&mut self) {
+        // Credentials were never consumed by the download path, which always
+        // logs in anonymously. Remove any legacy plaintext values.
+        if let Some(settings) = self.steamcmd_config.as_mut() {
+            settings.username = None;
+            settings.password = None;
+        }
         self.game_home = trim_trailing_separators(&self.game_home);
         self.steamcmd_home = trim_trailing_separators(&self.steamcmd_home);
         let mut seen = std::collections::HashSet::new();
@@ -176,6 +182,9 @@ foregroundOpacity = 0.9
         let mut config = Config::default_settings();
         config.game_home = "/".to_string();
         config.steamcmd_home = "/opt/steamcmd/".to_string();
+        let settings = config.steamcmd_config.as_mut().unwrap();
+        settings.username = Some("user".to_string());
+        settings.password = Some("secret".to_string());
         config.servers = vec![
             ServerInstance {
                 id: String::new(),
@@ -197,6 +206,8 @@ foregroundOpacity = 0.9
         config.migrate();
         assert_eq!(config.game_home, "/");
         assert_eq!(config.steamcmd_home, "/opt/steamcmd");
+        assert!(config.steamcmd_config.as_ref().unwrap().username.is_none());
+        assert!(config.steamcmd_config.as_ref().unwrap().password.is_none());
         assert_eq!(config.servers[0].name, "one");
         assert_eq!(config.servers[0].install_dir, "/srv/baro");
         assert_eq!(

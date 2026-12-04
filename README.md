@@ -13,9 +13,16 @@ cross-platform fixes plus client/server dual-target management.
 - Windows x64: not actively supported.
 - macOS: not considered.
 
+On first launch the app auto-fills empty paths from common locations: Steam
+roots and `libraryfolders.vdf` are inspected for the Barotrauma install, and
+SteamCMD is resolved from `~/.steam/steamcmd` and similar locations before
+falling back to `PATH`. Nothing is written if a path cannot be found.
+
 The Rust backend uses native paths and process spawning. SteamCMD is resolved
 from an explicit executable path, the SteamCMD directory, or `PATH`, in that
 order. On Linux, `steamcmd.sh` is preferred over the raw `steamcmd` binary.
+Workshop downloads use anonymous SteamCMD login, which is sufficient for public
+Barotrauma Workshop items; Steam credentials are neither requested nor stored.
 
 ## Client and dedicated server
 

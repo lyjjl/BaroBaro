@@ -212,7 +212,13 @@ impl SteamCMD {
             debug!(stderr = %stderr, "run_script_from_path: stderr output");
         }
 
-        if output.status.success() {
+        // SteamCMD can exit 0 while a workshop item failed (private, hidden,
+        // removed, or not accessible to anonymous login).
+        let download_error = stdout.contains("ERROR! Download item")
+            || stdout.contains("ERROR! Failed to download")
+            || stderr.contains("ERROR! Download item")
+            || stderr.contains("ERROR! Failed to download");
+        if output.status.success() && !download_error {
             Ok(output)
         } else {
             Err(format!(
@@ -244,17 +250,13 @@ impl SteamCMD {
         format!("workshop_download_item {game_id} {mod_id}")
     }
 
-    fn login(username: Option<&str>, password: Option<&str>) -> String {
-        if let Some(username) = username {
-            format!("+login {} {}", username, password.unwrap_or(""))
-        } else {
-            String::from("+login anonymous")
-        }
+    fn login() -> &'static str {
+        "+login anonymous"
     }
 
     fn build_script(game_id: u64, mod_ids: &[u64]) -> String {
         let mut script = String::new();
-        script.push_str(&SteamCMD::login(None, None));
+        script.push_str(SteamCMD::login());
         script.push('\n');
         for mod_id in mod_ids {
             script.push_str(&SteamCMD::download_item(game_id, *mod_id));
@@ -501,6 +503,25 @@ mod tests {
         let args = fs::read_to_string(dir.path().join("steamcmd.sh.args")).unwrap();
         assert!(args.contains("+runscript"));
         assert!(args.contains("commands.txt"));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn reports_per_item_failures_even_when_steamcmd_exits_zero() {
+        let dir = TempDir::new().unwrap();
+        let script = dir.path().join("steamcmd.sh");
+        write_script(
+            &script,
+            "#!/bin/sh\nprintf 'ERROR! Download item 123 failed (Failure)\\n'
+",
+            true,
+        );
+        let steam = SteamCMD::new(dir.path().to_path_buf());
+        let runscript = dir.path().join("commands.txt");
+        fs::write(&runscript, b"workshop_download_item 602960 123\nquit\n").unwrap();
+
+        let error = steam.run_script_from_path(&runscript).await.unwrap_err();
+        assert!(error.contains("ERROR! Download item"));
     }
 
     #[cfg(unix)]

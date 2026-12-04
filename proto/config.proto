@@ -14,9 +14,9 @@ enum Level {
 
 // SteamCmdConfig holds configuration settings for SteamCMD.
 message SteamCmdConfig {
-  // The username used to log into SteamCMD.
+  // Legacy fields. SteamCMD downloads use anonymous login; values are cleared
+  // on load and are never sent.
   optional string username = 1;
-  // The password used to log into SteamCMD.
   optional string password = 2;
   // Optional explicit path to the steamcmd executable. When empty the
   // executable is looked up in steamcmdHome and then in PATH.
