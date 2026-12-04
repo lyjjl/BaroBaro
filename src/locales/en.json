@@ -380,7 +380,7 @@
 		"manage": "Manage dedicated servers",
 		"client": "Barotrauma client",
 		"clientHint": "Client mod source",
-		"clientNotConfigured": "Client data directory not configured",
+		"clientNotConfigured": "Client data not set",
 		"serverUnavailable": "Dedicated server path unavailable"
 	},
 	"servers": {

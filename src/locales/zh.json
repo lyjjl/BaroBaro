@@ -380,7 +380,7 @@
 		"manage": "管理专用服务器",
 		"client": "Barotrauma 客户端",
 		"clientHint": "客户端 Mod 来源",
-		"clientNotConfigured": "未配置客户端数据目录",
+		"clientNotConfigured": "未配置客户端目录",
 		"serverUnavailable": "专用服务器路径不可用"
 	},
 	"servers": {

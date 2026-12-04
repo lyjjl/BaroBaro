@@ -210,7 +210,7 @@ function manageServers() {
 	color: var(--n-text-color-3);
 	font-size: var(--text-xs);
 	line-height: 1.3;
-	word-break: break-all;
+	overflow-wrap: anywhere;
 }
 
 .nav-sidebar :deep(.n-layout-sider-scroll-container) {

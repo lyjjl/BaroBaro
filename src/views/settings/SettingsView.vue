@@ -43,7 +43,7 @@
 <script lang="ts" setup>
 import { Refresh as RefreshIcon, Save as SaveIcon } from "@vicons/ionicons5";
 import { useMessage } from "naive-ui";
-import { computed, provide, ref, watch } from "vue";
+import { computed, provide, ref, toRaw, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import TitledPage from "../../components/core/TitledPage.vue";
@@ -70,10 +70,16 @@ watch(
 const { t } = useI18n();
 const message = useMessage();
 
+// `config.value` is a Vue reactive proxy; structuredClone cannot clone a
+// proxy, so unwrap it first.
+function cloneConfig(value: typeof config.value) {
+	return structuredClone(toRaw(value));
+}
+
 // Local working copy that all settings children mutate. The Save button
 // is the only writer that pushes it back to the live config and persists.
-const draftConfig = ref(structuredClone(config.value));
-const baselineConfig = ref(structuredClone(config.value));
+const draftConfig = ref(cloneConfig(config.value));
+const baselineConfig = ref(cloneConfig(config.value));
 const isDirty = computed(
 	() =>
 		JSON.stringify(draftConfig.value) !== JSON.stringify(baselineConfig.value),
@@ -106,13 +112,13 @@ provide("settingsDraft", draftConfig);
 provide("settingsDirty", isDirty);
 
 function resetDraft() {
-	draftConfig.value = structuredClone(baselineConfig.value);
+	draftConfig.value = cloneConfig(baselineConfig.value);
 }
 
 async function applyAndSave() {
-	config.value = structuredClone(draftConfig.value);
+	config.value = cloneConfig(draftConfig.value);
 	await save_config();
-	baselineConfig.value = structuredClone(config.value);
+	baselineConfig.value = cloneConfig(config.value);
 	message.success(t("settings.saved"));
 	i18n.global.locale.value = languageToJSON(
 		config.value.uiConfig?.language ?? Language.EN,
@@ -125,8 +131,8 @@ watch(
 	() => config.value,
 	(newVal) => {
 		// External config changes (e.g. refresh_config) reseed both draft and baseline.
-		draftConfig.value = structuredClone(newVal);
-		baselineConfig.value = structuredClone(newVal);
+		draftConfig.value = cloneConfig(newVal);
+		baselineConfig.value = cloneConfig(newVal);
 	},
 	{ deep: false },
 );
