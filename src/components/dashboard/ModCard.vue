@@ -6,6 +6,7 @@
       hoverable
       role="button"
       tabindex="0"
+      @click="onClick()"
       @keydown.enter.prevent="onClick()"
       @keydown.space.prevent="onClick()"
   >
@@ -36,6 +37,16 @@
           >
             {{ $t('modCard.corePackage') }}
           </n-tag>
+          <n-tag
+              v-if="mod.hashStatus === HashStatus.Mismatch || mod.hashStatus === HashStatus.Missing"
+              :title="mod.hashDetail ?? undefined"
+              class="mod-badge"
+              round
+              size="small"
+              type="error"
+          >
+            {{ $t('modCard.possiblyCorrupted') }}
+          </n-tag>
         </div>
       </template>
       <template #description>
@@ -56,24 +67,21 @@
       </template>
       <template #default>
         <n-flex :size="8" class="m-sm" vertical>
-          <n-descriptions :column="4" label-placement="left" size="small">
+          <n-descriptions :column="1" label-placement="left" size="small">
             <n-descriptions-item :label="$t('modCard.version')">
-              <InlineCode :display-text="mod.modVersion"/>
+              <InlineCode :display-text="mod.modVersion || '-'"/>
             </n-descriptions-item>
             <n-descriptions-item :label="$t('modCard.gameVersion')">
-              <InlineCode :display-text="mod.gameVersion"/>
+              <InlineCode :display-text="mod.gameVersion || '-'"/>
             </n-descriptions-item>
-            <n-descriptions-item :label="$t('modCard.steamWorkshopId')">
+            <n-descriptions-item
+                v-if="mod.steamWorkshopId > 0"
+                :label="$t('modCard.steamWorkshopId')"
+            >
               <n-flex :size="4" align="center">
                 <InlineCode :display-text="mod.steamWorkshopId.toString()"/>
                 <JumpTo :url="`https://steamcommunity.com/sharedfiles/filedetails/?id=${mod.steamWorkshopId}`"/>
               </n-flex>
-            </n-descriptions-item>
-            <n-descriptions-item :label="$t('modCard.expectedHash')">
-              <InlineCode
-                  :display-text="`${mod.expectedHash.slice(0, 7)}...`"
-                  :src="mod.expectedHash"
-              />
             </n-descriptions-item>
             <n-descriptions-item
                 v-if="mod.homeDir"
@@ -94,6 +102,7 @@
 <script lang="ts" setup>
 import { FolderOutline } from "@vicons/ionicons5";
 import { enabled_mods } from "../../invokes.ts";
+import { HashStatus } from "../../proto/mods.ts";
 import type { BarotraumaMod } from "../../proto/mods.ts";
 import InlineCode from "../utils/inlineCode.vue";
 import JumpTo from "../utils/jumpTo.vue";

@@ -289,7 +289,11 @@
 		"corePackage": "Core Package",
 		"localMod": "Local Mod",
 		"enabled": "Enabled",
-		"disabled": "Disabled"
+		"disabled": "Disabled",
+		"hash": "Hash",
+		"hashVerified": "Hash verified",
+		"possiblyCorrupted": "Possibly corrupted",
+		"hashLegacy": "Legacy, not checked"
 	},
 	"modDetails": {
 		"notSelected": "Click any mod to preview",
@@ -299,7 +303,20 @@
 		"lastModified": "Last Modified",
 		"size": "Size",
 		"subscribers": "Subscribers",
-		"likes": "Likes"
+		"likes": "Likes",
+		"version": "Version",
+		"gameVersion": "Game version",
+		"workshopId": "Workshop ID",
+		"hash": "Hash verification",
+		"hashVerified": "Hash verified",
+		"hashMismatch": "Possibly corrupted",
+		"hashLegacy": "Legacy, not checked",
+		"hashNotProvided": "No expected hash",
+		"hashUnknown": "Not verified",
+		"noPreview": "No preview image",
+		"homeDir": "Home directory",
+		"expectedHash": "Expected",
+		"actualHash": "Actual"
 	},
 	"modList": {
 		"title": "Mod List",

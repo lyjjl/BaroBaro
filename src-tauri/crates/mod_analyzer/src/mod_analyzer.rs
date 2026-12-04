@@ -1,3 +1,4 @@
+use crate::integrity::verify_content_package;
 use crate::mods::BarotraumaMod;
 use constants::MOD_FILELIST_FILE;
 use fs_utils::hash_directory;
@@ -121,6 +122,10 @@ impl BarotraumaMod {
                 {
                     mod_obj.steam_workshop_id = id_num;
                 }
+                let integrity = verify_content_package(path.as_ref(), parent_dir, &mod_obj);
+                mod_obj.hash_status = integrity.status as i32;
+                mod_obj.actual_hash = integrity.actual_hash;
+                mod_obj.hash_detail = integrity.detail;
                 mod_obj
             })
     }

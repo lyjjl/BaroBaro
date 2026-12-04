@@ -1,21 +1,20 @@
 <template>
   <EmptyState
-      v-if="mod == null || mod.previewImage === undefined"
+      v-if="mod == null"
       :description="$t('modDetails.notSelected')"
       :icon="ImageIcon"
   />
   <n-grid
       v-else
-      :cols="7"
+      :cols="1"
       :x-gap="20"
       class="mod-details-grid"
   >
-    <n-gi span="4">
+    <n-gi span="1">
       <n-image
-          v-if="imageRendered"
+          v-if="mod.previewImage"
           :src="mod.previewImage"
           width="100%"
-          @load="imageRendered = true"
       >
         <template #error>
           <n-icon :size="48" class="mod-details-error-icon">
@@ -23,42 +22,94 @@
           </n-icon>
         </template>
       </n-image>
-      <n-skeleton
-          v-else
-          :sharp="false"
-          :size="'large'"
-          class="mod-details-preview-skeleton"
-      />
+      <div v-else class="mod-details-placeholder">
+        <n-icon :size="48">
+          <ImageIcon/>
+        </n-icon>
+        <n-text depth="3">{{ $t('modDetails.noPreview') }}</n-text>
+      </div>
     </n-gi>
 
-    <n-gi v-if="!!mod.creator" span="3">
+    <n-gi span="1">
       <n-descriptions :column="2">
         <n-descriptions-item :label="$t('modDetails.name')" span="2">
           <InlineCode :display-text="mod.name"/>
         </n-descriptions-item>
-        <n-descriptions-item :label="$t('modDetails.author')" span="2">
-          <InlineCode :display-text="(mod.creator ?? 0).toString()"/>
-          <JumpTo :url="`https://steamcommunity.com/profiles/${mod.creator}`"/>
+        <n-descriptions-item
+            v-if="mod.homeDir"
+            :label="$t('modDetails.homeDir')"
+            span="2"
+        >
+          <n-flex :size="4" align="center">
+            <InlineCode :display-text="mod.homeDir"/>
+            <Reveal :path="mod.homeDir"/>
+          </n-flex>
         </n-descriptions-item>
-        <n-descriptions-item :label="$t('modDetails.lastModified')">
-          <InlineCode :display-text="formatTimestampToDate(mod.lastModified ?? 0)"/>
+        <n-descriptions-item :label="$t('modDetails.version')">
+          <InlineCode :display-text="mod.modVersion || '-'"/>
         </n-descriptions-item>
-        <n-descriptions-item :label="$t('modDetails.subscribers')">
-          <InlineCode :display-text="abbreviate(mod.subscribers ?? 0).toString()"/>
+        <n-descriptions-item :label="$t('modDetails.gameVersion')">
+          <InlineCode :display-text="mod.gameVersion || '-'"/>
         </n-descriptions-item>
-        <n-descriptions-item :label="$t('modDetails.size')">
-          <InlineCode :display-text="bytes(mod.size ?? 0) ?? 'null'"/>
+        <n-descriptions-item
+            v-if="mod.steamWorkshopId > 0"
+            :label="$t('modDetails.workshopId')"
+            span="2"
+        >
+          <n-flex :size="4" align="center">
+            <InlineCode :display-text="mod.steamWorkshopId.toString()"/>
+            <JumpTo :url="`https://steamcommunity.com/sharedfiles/filedetails/?id=${mod.steamWorkshopId}`"/>
+          </n-flex>
         </n-descriptions-item>
-        <n-descriptions-item :label="$t('modDetails.likes')">
-          <InlineCode :display-text="abbreviate(mod.likes ?? 0).toString()"/>
+        <n-descriptions-item
+            v-if="mod.creator"
+            :label="$t('modDetails.author')"
+            span="2"
+        >
+          <n-flex :size="4" align="center">
+            <InlineCode :display-text="mod.creator.toString()"/>
+            <JumpTo :url="`https://steamcommunity.com/profiles/${mod.creator}`"/>
+          </n-flex>
+        </n-descriptions-item>
+        <n-descriptions-item
+            v-if="mod.lastModified"
+            :label="$t('modDetails.lastModified')"
+        >
+          <InlineCode :display-text="formatTimestampToDate(mod.lastModified)"/>
+        </n-descriptions-item>
+        <n-descriptions-item v-if="mod.subscribers" :label="$t('modDetails.subscribers')">
+          <InlineCode :display-text="abbreviate(mod.subscribers).toString()"/>
+        </n-descriptions-item>
+        <n-descriptions-item v-if="mod.size" :label="$t('modDetails.size')">
+          <InlineCode :display-text="bytes(mod.size) ?? '-'"/>
+        </n-descriptions-item>
+        <n-descriptions-item v-if="mod.likes" :label="$t('modDetails.likes')">
+          <InlineCode :display-text="abbreviate(mod.likes).toString()"/>
+        </n-descriptions-item>
+
+        <n-descriptions-item :label="$t('modDetails.hash')" span="2">
+          <n-flex :size="6" align="center" vertical>
+            <n-tag
+                :title="mod.hashDetail ?? undefined"
+                :type="hashTagType"
+                size="small"
+            >
+              {{ hashLabel }}
+            </n-tag>
+            <n-flex v-if="mod.expectedHash" :size="4" align="center">
+              <n-text depth="3">{{ $t('modDetails.expectedHash') }}</n-text>
+              <InlineCode :display-text="mod.expectedHash"/>
+            </n-flex>
+            <n-flex v-if="mod.actualHash" :size="4" align="center">
+              <n-text depth="3">{{ $t('modDetails.actualHash') }}</n-text>
+              <InlineCode :display-text="mod.actualHash"/>
+            </n-flex>
+          </n-flex>
         </n-descriptions-item>
       </n-descriptions>
     </n-gi>
-    <n-gi v-else span="3">
-      <n-skeleton :height="24" :repeat="6" text/>
-    </n-gi>
 
-    <n-gi v-if="mod.tags" span="7">
+    <n-gi v-if="mod.tags.length > 0" span="1">
       <n-flex class="mod-display-tags">
         <n-tag
             v-for="tag in mod.tags"
@@ -74,16 +125,6 @@
         </n-tag>
       </n-flex>
     </n-gi>
-    <n-gi v-else span="7">
-      <n-flex>
-        <n-skeleton
-            v-for="i in 4"
-            :key="i"
-            class="mod-details-tags-skeleton"
-            round
-        />
-      </n-flex>
-    </n-gi>
   </n-grid>
 </template>
 
@@ -92,29 +133,67 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { ImageOutline } from "@vicons/ionicons5";
 import bytes from "bytes";
 import abbreviate from "number-abbreviate";
-import { ref, watch } from "vue";
+import { computed } from "vue";
+import { useI18n } from "vue-i18n";
 import getTagColorConfig from "../../composables/coloredTag.ts";
 import { formatTimestampToDate } from "../../composables/utils.ts";
+import { HashStatus } from "../../proto/mods.ts";
 import type { BarotraumaMod } from "../../proto/mods.ts";
 import EmptyState from "../utils/EmptyState.vue";
 import InlineCode from "../utils/inlineCode.vue";
 import JumpTo from "../utils/jumpTo.vue";
+import Reveal from "../utils/Reveal.vue";
 
 const ImageIcon = ImageOutline;
-
-const imageRendered = ref(false);
+const { t } = useI18n();
 
 interface Props {
 	mod: BarotraumaMod | null;
 }
 
 const props = defineProps<Props>();
-watch(
-	() => props.mod,
-	() => {
-		imageRendered.value = false;
-	},
-);
+
+const hashLabel = computed(() => {
+	switch (props.mod?.hashStatus) {
+		case HashStatus.Verified:
+			return t("modDetails.hashVerified");
+		case HashStatus.Mismatch:
+		case HashStatus.Missing:
+			return t("modDetails.hashMismatch");
+		case HashStatus.Legacy:
+			return t("modDetails.hashLegacy");
+		case HashStatus.NotProvided:
+			return t("modDetails.hashNotProvided");
+		default:
+			return t("modDetails.hashUnknown");
+	}
+});
+
+const hashTagType = computed<"default" | "success" | "error">(() => {
+	switch (props.mod?.hashStatus) {
+		case HashStatus.Verified:
+			return "success";
+		case HashStatus.Mismatch:
+		case HashStatus.Missing:
+			return "error";
+		case HashStatus.Legacy:
+			return "default";
+		default:
+			return "default";
+	}
+});
 </script>
 
-
+<style scoped>
+.mod-details-placeholder {
+	display: flex;
+	min-height: 220px;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-sm);
+	border: 1px dashed var(--n-border-color);
+	border-radius: var(--radius-lg);
+	color: var(--n-text-color-3);
+}
+</style>

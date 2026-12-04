@@ -407,6 +407,12 @@
 
 .mod-list-body {
 	flex: 1;
+	min-width: 0;
+}
+
+.mod-card {
+	width: 100%;
+	min-width: 0;
 }
 
 .mod-list-order-controls {

@@ -65,6 +65,14 @@ shows the resolved target path and strategy before writing anything.
 Uninstalling moves the target entry into `LocalMods/.barobaro_trash`; the
 source mod directory is never modified or deleted.
 
+## Mod integrity
+
+Installed mods are checked against the `expectedhash` stored in
+`filelist.xml` using Barotrauma's MD5 content-package algorithm. A mismatch or
+a missing file listed by the package is marked "possibly corrupted" in the mod
+list. Local mods without an expected hash are left unmarked. The calculated
+hash is available in the mod details panel.
+
 ## Profiles and configuration
 
 Client and server profiles are stored separately. Applying a server profile

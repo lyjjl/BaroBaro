@@ -15,6 +15,7 @@ constants = { path = "../constants" }
 prost = "0.14.4"
 fs-utils = { path = "../fs-utils" }
 mod_targets = { path = "../mod_targets" }
+md-5 = "0.10.6"
 rayon = "1.12.0"
 
 
