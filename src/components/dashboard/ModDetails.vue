@@ -35,6 +35,16 @@
         <n-descriptions-item :label="$t('modDetails.name')" span="2">
           <InlineCode :display-text="mod.name"/>
         </n-descriptions-item>
+        <n-descriptions-item :label="$t('modDetails.status')" span="2">
+          <n-flex :size="6" align="center">
+            <n-tag :type="enabledIndex >= 0 ? 'success' : 'default'" size="small">
+              {{ enabledIndex >= 0 ? $t('modDetails.enabled') : $t('modDetails.disabled') }}
+            </n-tag>
+            <n-text v-if="enabledIndex >= 0" depth="3">
+              {{ $t('modDetails.loadOrder', { order: enabledIndex + 1 }) }}
+            </n-text>
+          </n-flex>
+        </n-descriptions-item>
         <n-descriptions-item
             v-if="mod.homeDir"
             :label="$t('modDetails.homeDir')"
@@ -83,6 +93,15 @@
         <n-descriptions-item v-if="mod.size" :label="$t('modDetails.size')">
           <InlineCode :display-text="bytes(mod.size) ?? '-'"/>
         </n-descriptions-item>
+        <n-descriptions-item v-if="mod.fileCount" :label="$t('modDetails.fileCount')">
+          <InlineCode :display-text="mod.fileCount.toLocaleString()"/>
+        </n-descriptions-item>
+        <n-descriptions-item
+            v-if="mod.contentFileCount"
+            :label="$t('modDetails.contentEntries')"
+        >
+          <InlineCode :display-text="mod.contentFileCount.toLocaleString()"/>
+        </n-descriptions-item>
         <n-descriptions-item v-if="mod.likes" :label="$t('modDetails.likes')">
           <InlineCode :display-text="abbreviate(mod.likes).toString()"/>
         </n-descriptions-item>
@@ -127,6 +146,7 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import getTagColorConfig from "../../composables/coloredTag.ts";
 import { formatTimestampToDate } from "../../composables/utils.ts";
+import { enabled_mods } from "../../invokes.ts";
 import { HashStatus } from "../../proto/mods.ts";
 import type { BarotraumaMod } from "../../proto/mods.ts";
 import EmptyState from "../utils/EmptyState.vue";
@@ -142,6 +162,20 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+
+const enabledIndex = computed(() => {
+	const current = props.mod;
+	if (!current) return -1;
+	return enabled_mods.value.findIndex((candidate) => {
+		if (current.homeDir && candidate.homeDir) {
+			return current.homeDir === candidate.homeDir;
+		}
+		return (
+			current.steamWorkshopId > 0 &&
+			candidate.steamWorkshopId === current.steamWorkshopId
+		);
+	});
+});
 
 const hashLabel = computed(() => {
 	switch (props.mod?.hashStatus) {

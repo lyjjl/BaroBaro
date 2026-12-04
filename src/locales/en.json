@@ -313,7 +313,13 @@
 		"hashUnknown": "Not verified",
 		"noPreview": "No preview image",
 		"homeDir": "Home directory",
-		"hashMissing": "Missing files"
+		"hashMissing": "Missing files",
+		"status": "Status",
+		"enabled": "Enabled",
+		"disabled": "Disabled",
+		"loadOrder": "order {order}",
+		"fileCount": "Files",
+		"contentEntries": "Content entries"
 	},
 	"modList": {
 		"title": "Mod List",

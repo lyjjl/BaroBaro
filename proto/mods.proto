@@ -49,6 +49,10 @@ message BarotraumaMod {
   optional string actualHash = 18;
   // Missing-file path or other verification detail.
   optional string hashDetail = 19;
+  // Number of regular files in the mod directory.
+  uint64 fileCount = 20;
+  // Number of content entries listed in filelist.xml.
+  uint64 contentFileCount = 21;
 }
 
 // HashStatus describes verification of the content package against the

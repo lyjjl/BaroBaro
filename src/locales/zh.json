@@ -313,7 +313,13 @@
 		"hashUnknown": "未校验",
 		"noPreview": "无预览图",
 		"homeDir": "主目录",
-		"hashMissing": "文件缺失"
+		"hashMissing": "文件缺失",
+		"status": "状态",
+		"enabled": "已启用",
+		"disabled": "未启用",
+		"loadOrder": "顺序 {order}",
+		"fileCount": "文件数",
+		"contentEntries": "内容条目"
 	},
 	"modList": {
 		"title": "模组列表",

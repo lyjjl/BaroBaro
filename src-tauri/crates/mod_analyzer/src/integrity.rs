@@ -20,6 +20,7 @@ pub struct IntegrityResult {
     pub status: HashStatus,
     pub actual_hash: Option<String>,
     pub detail: Option<String>,
+    pub content_files: u64,
 }
 
 const HASH_COMPATIBLE_VERSION: [u32; 4] = [1, 1, 0, 0];
@@ -31,16 +32,23 @@ pub fn verify_content_package(
 ) -> IntegrityResult {
     let expected = package.expected_hash.trim();
     if expected.is_empty() {
+        let content_files = read_file_elements(filelist)
+            .map(|files| files.len() as u64)
+            .unwrap_or(0);
         return IntegrityResult {
             status: HashStatus::NotProvided,
             actual_hash: None,
             detail: None,
+            content_files,
         };
     }
 
     if let Some(version) = parse_version(&package.game_version)
         && version < HASH_COMPATIBLE_VERSION
     {
+        let content_files = read_file_elements(filelist)
+            .map(|files| files.len() as u64)
+            .unwrap_or(0);
         return IntegrityResult {
             status: HashStatus::Legacy,
             actual_hash: None,
@@ -48,6 +56,7 @@ pub fn verify_content_package(
                 "gameversion {} predates hash verification",
                 package.game_version
             )),
+            content_files,
         };
     }
 
@@ -58,10 +67,12 @@ pub fn verify_content_package(
                 status: HashStatus::Unknown,
                 actual_hash: None,
                 detail: Some(error),
+                content_files: 0,
             };
         }
     };
 
+    let content_files = files.len() as u64;
     let mut package_hasher = Md5::new();
     for element in files {
         let Some(raw_path) = element.file else {
@@ -73,6 +84,7 @@ pub fn verify_content_package(
                 status: HashStatus::Missing,
                 actual_hash: None,
                 detail: Some(format!("missing file: {}", path.display())),
+                content_files: 1,
             };
         }
 
@@ -86,6 +98,7 @@ pub fn verify_content_package(
                         status: HashStatus::Missing,
                         actual_hash: None,
                         detail: Some(format!("cannot read {}: {error}", path.display())),
+                        content_files: 1,
                     };
                 }
             },
@@ -102,6 +115,7 @@ pub fn verify_content_package(
                         status: HashStatus::Missing,
                         actual_hash: None,
                         detail: Some(format!("cannot read {}: {error}", path.display())),
+                        content_files: 1,
                     };
                 }
             },
@@ -131,6 +145,7 @@ pub fn verify_content_package(
         status,
         actual_hash: Some(actual),
         detail: None,
+        content_files,
     }
 }
 

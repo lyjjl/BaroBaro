@@ -81,6 +81,32 @@ pub fn parse_dependencies(xml: &str) -> Result<Vec<ModDependency>, Box<dyn std::
     Ok(deps)
 }
 
+fn directory_stats(dir: &Path) -> (u64, u64, Option<u64>) {
+    let mut files = 0u64;
+    let mut size = 0u64;
+    let mut modified: Option<u64> = None;
+    for entry in WalkDir::new(dir)
+        .follow_links(true)
+        .into_iter()
+        .filter_map(Result::ok)
+    {
+        if !entry.file_type().is_file() {
+            continue;
+        }
+        files += 1;
+        if let Ok(metadata) = entry.metadata() {
+            size += metadata.len();
+            if let Ok(time) = metadata.modified()
+                && let Ok(seconds) = time.duration_since(std::time::UNIX_EPOCH)
+            {
+                let seconds = seconds.as_secs();
+                modified = Some(modified.map_or(seconds, |current| current.max(seconds)));
+            }
+        }
+    }
+    (files, size, modified)
+}
+
 impl BarotraumaMod {
     pub fn set_home_dir(&mut self, home_dir: String) -> &mut Self {
         self.home_dir = Some(home_dir);
@@ -123,9 +149,16 @@ impl BarotraumaMod {
                     mod_obj.steam_workshop_id = id_num;
                 }
                 let integrity = verify_content_package(path.as_ref(), parent_dir, &mod_obj);
+                let (file_count, size, modified) = directory_stats(parent_dir);
                 mod_obj.hash_status = integrity.status as i32;
                 mod_obj.actual_hash = integrity.actual_hash;
                 mod_obj.hash_detail = integrity.detail;
+                mod_obj.content_file_count = integrity.content_files;
+                mod_obj.file_count = file_count;
+                mod_obj.size = Some(size);
+                if modified.is_some() {
+                    mod_obj.last_modified = modified;
+                }
                 mod_obj
             })
     }
