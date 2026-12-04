@@ -284,16 +284,14 @@
 		"version": "版本",
 		"gameVersion": "游戏版本",
 		"steamWorkshopId": "创意工坊 ID",
-		"expectedHash": "预期哈希",
 		"homeDir": "主目录",
 		"corePackage": "核心包",
 		"localMod": "本地模组",
 		"enabled": "已启用",
 		"disabled": "已禁用",
-		"hash": "哈希",
-		"hashVerified": "校验通过",
-		"possiblyCorrupted": "可能已损坏",
-		"hashLegacy": "旧版不校验"
+		"hashVerified": "哈希符合",
+		"hashMismatch": "哈希不符合",
+		"missingFiles": "文件缺失"
 	},
 	"modDetails": {
 		"notSelected": "点击任意模组以预览",
@@ -308,15 +306,14 @@
 		"gameVersion": "游戏版本",
 		"workshopId": "创意工坊 ID",
 		"hash": "哈希校验",
-		"hashVerified": "校验通过",
-		"hashMismatch": "可能已损坏",
+		"hashVerified": "哈希符合",
+		"hashMismatch": "哈希不符合",
 		"hashLegacy": "旧版不校验",
 		"hashNotProvided": "未提供预期哈希",
 		"hashUnknown": "未校验",
 		"noPreview": "无预览图",
 		"homeDir": "主目录",
-		"expectedHash": "预期",
-		"actualHash": "实际"
+		"hashMissing": "文件缺失"
 	},
 	"modList": {
 		"title": "模组列表",

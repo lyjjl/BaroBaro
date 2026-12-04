@@ -88,23 +88,13 @@
         </n-descriptions-item>
 
         <n-descriptions-item :label="$t('modDetails.hash')" span="2">
-          <n-flex :size="6" align="center" vertical>
-            <n-tag
-                :title="mod.hashDetail ?? undefined"
-                :type="hashTagType"
-                size="small"
-            >
-              {{ hashLabel }}
-            </n-tag>
-            <n-flex v-if="mod.expectedHash" :size="4" align="center">
-              <n-text depth="3">{{ $t('modDetails.expectedHash') }}</n-text>
-              <InlineCode :display-text="mod.expectedHash"/>
-            </n-flex>
-            <n-flex v-if="mod.actualHash" :size="4" align="center">
-              <n-text depth="3">{{ $t('modDetails.actualHash') }}</n-text>
-              <InlineCode :display-text="mod.actualHash"/>
-            </n-flex>
-          </n-flex>
+          <n-tag
+              :title="mod.hashDetail ?? undefined"
+              :type="hashTagType"
+              size="small"
+          >
+            {{ hashLabel }}
+          </n-tag>
         </n-descriptions-item>
       </n-descriptions>
     </n-gi>
@@ -158,8 +148,9 @@ const hashLabel = computed(() => {
 		case HashStatus.Verified:
 			return t("modDetails.hashVerified");
 		case HashStatus.Mismatch:
-		case HashStatus.Missing:
 			return t("modDetails.hashMismatch");
+		case HashStatus.Missing:
+			return t("modDetails.hashMissing");
 		case HashStatus.Legacy:
 			return t("modDetails.hashLegacy");
 		case HashStatus.NotProvided:

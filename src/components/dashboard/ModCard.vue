@@ -38,14 +38,24 @@
             {{ $t('modCard.corePackage') }}
           </n-tag>
           <n-tag
-              v-if="mod.hashStatus === HashStatus.Mismatch || mod.hashStatus === HashStatus.Missing"
+              v-if="mod.hashStatus === HashStatus.Mismatch"
               :title="mod.hashDetail ?? undefined"
               class="mod-badge"
               round
               size="small"
               type="error"
           >
-            {{ $t('modCard.possiblyCorrupted') }}
+            {{ $t('modCard.hashMismatch') }}
+          </n-tag>
+          <n-tag
+              v-else-if="mod.hashStatus === HashStatus.Missing"
+              :title="mod.hashDetail ?? undefined"
+              class="mod-badge"
+              round
+              size="small"
+              type="error"
+          >
+            {{ $t('modCard.missingFiles') }}
           </n-tag>
         </div>
       </template>

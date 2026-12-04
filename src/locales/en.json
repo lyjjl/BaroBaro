@@ -284,16 +284,14 @@
 		"version": "Version",
 		"gameVersion": "Game Version",
 		"steamWorkshopId": "Workshop ID",
-		"expectedHash": "Expected Hash",
 		"homeDir": "Home Directory",
 		"corePackage": "Core Package",
 		"localMod": "Local Mod",
 		"enabled": "Enabled",
 		"disabled": "Disabled",
-		"hash": "Hash",
-		"hashVerified": "Hash verified",
-		"possiblyCorrupted": "Possibly corrupted",
-		"hashLegacy": "Legacy, not checked"
+		"hashVerified": "Hash matches",
+		"hashMismatch": "Hash mismatch",
+		"missingFiles": "Missing files"
 	},
 	"modDetails": {
 		"notSelected": "Click any mod to preview",
@@ -308,15 +306,14 @@
 		"gameVersion": "Game version",
 		"workshopId": "Workshop ID",
 		"hash": "Hash verification",
-		"hashVerified": "Hash verified",
-		"hashMismatch": "Possibly corrupted",
+		"hashVerified": "Hash matches",
+		"hashMismatch": "Hash mismatch",
 		"hashLegacy": "Legacy, not checked",
 		"hashNotProvided": "No expected hash",
 		"hashUnknown": "Not verified",
 		"noPreview": "No preview image",
 		"homeDir": "Home directory",
-		"expectedHash": "Expected",
-		"actualHash": "Actual"
+		"hashMissing": "Missing files"
 	},
 	"modList": {
 		"title": "Mod List",
