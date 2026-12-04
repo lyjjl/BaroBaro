@@ -108,11 +108,33 @@ impl ModList {
         ModList::from_xml(reader)
     }
 
+    /// Validates a user supplied profile name before it is used as a file name.
+    pub fn validate_profile_name(name: &str) -> Result<(), String> {
+        if name.is_empty() {
+            return Err("Profile name must not be empty.".into());
+        }
+        if name == "." || name == ".." {
+            return Err(format!("Invalid profile name: {name}"));
+        }
+        if name.contains('\0') {
+            return Err("Profile name must not contain NUL bytes.".into());
+        }
+        if name.contains('/') || name.contains('\\') {
+            return Err(format!(
+                "Profile name must not contain path separators: {name}"
+            ));
+        }
+        Ok(())
+    }
+
     fn filter_name<R: BufRead>(attrs: Attributes, reader: &Reader<R>) -> Option<String> {
         attrs
             .filter_map(|a| a.ok())
             .filter(|a| a.key.as_ref() == b"name")
-            .filter_map(|a| a.decoded_and_normalized_value(XmlVersion::Implicit1_0, reader.decoder()).ok())
+            .filter_map(|a| {
+                a.decoded_and_normalized_value(XmlVersion::Implicit1_0, reader.decoder())
+                    .ok()
+            })
             .last()
             .map(|s| s.to_string())
     }
@@ -164,6 +186,7 @@ impl ModList {
 
         // <base_package />
         {
+            validate_tag_name(&self.base_package)?;
             let elem = BytesStart::new(self.base_package.as_str());
             writer.write_event(Event::Empty(elem))?;
             writer.write_event(Event::Text(BytesText::new("\n  ")))?;
@@ -376,5 +399,17 @@ mod tests {
         // Clean up
         std::fs::remove_file(&temp_path)?;
         Ok(())
+    }
+}
+
+fn validate_tag_name(name: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let valid = !name.is_empty()
+        && name.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '-' | '_' | '.')
+        });
+    if valid {
+        Ok(())
+    } else {
+        Err(format!("Invalid base package name: {name}").into())
     }
 }

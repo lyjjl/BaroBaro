@@ -15,5 +15,8 @@ pub use mods::*;
 
 pub use manage::BarotraumaModManager;
 
-pub use config_analyzer::{BaroConfig, ModEntry};
+pub use config_analyzer::{
+    BaroConfig, ConfigWriteReport, EnabledPackage, backup_config_file, list_backups,
+    restore_config_backup, rewrite_regular_packages, write_enabled_mods,
+};
 pub use retrieve::retrieve_mod_metadata;

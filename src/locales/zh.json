@@ -137,7 +137,14 @@
 		"loggingAndAdvanced": "高级设置",
 		"installStrategy": "安装策略",
 		"passwordSet": "已设置密码（已隐藏 — 输入新值以替换）",
-		"passwordStored": "仅本地保存,仅在登录 SteamCMD 时发送。"
+		"passwordStored": "仅本地保存,仅在登录 SteamCMD 时发送。",
+		"servers": "专用服务器",
+		"steamCmdExecutable": "SteamCMD 可执行文件",
+		"steamCmdExecutablePlaceholder": "留空则从 SteamCMD 目录或 PATH 自动查找",
+		"selectSteamCmdExecutableTitle": "选择 steamcmd 可执行文件",
+		"strategyCopyHint": "Copy：把文件复制到目标，独立于源目录。",
+		"softlinkHint": "Softlink：目标指向源 Mod 目录。源目录内容变化立即生效；源目录移动后链接失效。",
+		"hardlinkHint": "Hardlink：逐文件共享 inode，源文件原地修改会同步；源文件被替换后需要重新安装。仅限同一文件系统。"
 	},
 	"tabs": {
 		"installMod": "安装模组",
@@ -145,7 +152,8 @@
 		"updateMod": "更新模组",
 		"removeMod": "移除模组",
 		"profiles": "配置方案",
-		"browse": "浏览"
+		"browse": "浏览",
+		"clientMods": "来自客户端"
 	},
 	"modManagement": {
 		"deleteSelected": "删除所选（{count}）",
@@ -167,7 +175,8 @@
 		"statusChecking": "检查中...",
 		"allAlreadyUpToDate": "所有所选模组已是最新",
 		"someUpToDate": "{updated} 个已更新, {uptodate} 个已是最新",
-		"noInstalledMods": "未找到已安装的模组。"
+		"noInstalledMods": "未找到已安装的模组。",
+		"localModsNotUpdatable": "没有 Workshop ID 的本地 Mod 无法自动更新。"
 	},
 	"profiles": {
 		"title": "模组配置",
@@ -200,7 +209,11 @@
 		"export": "导出",
 		"exported": "配置 \"{name}\" 已导出",
 		"clearActive": "清除当前",
-		"clearedActive": "当前配置已清除"
+		"clearedActive": "当前配置已清除",
+		"importFromClient": "导入客户端 Mod",
+		"importClientHint": "把客户端已启用的 Mod 安装到该服务器并保存为新配置。客户端配置不会被修改。",
+		"importClientDone": "导入完成：新增 {installed}，已存在 {present}，缺失 {missing}。",
+		"overwrite": "覆盖同名的已有配置"
 	},
 	"messages": {
 		"settingsSaved": "设置保存成功！",
@@ -318,7 +331,15 @@
 		"cancelDownload": "取消",
 		"clearQueue": "清空队列",
 		"inputTitle": "模组解析",
-		"queueCount": "{count}个项目已列"
+		"queueCount": "{count}个项目已列",
+		"target": "安装目标：{target}",
+		"strategy": "安装策略：{strategy}",
+		"installTitle": "确认安装",
+		"installTarget": "下载完成的 Mod 将安装到 {target}。",
+		"installConfirm": "安装",
+		"alreadyPresent": "目标位置已存在该 Mod。",
+		"installDone": "已安装 {count} 个 Mod。",
+		"installPartial": "已安装 {installed} 个，失败 {failed} 个，请查看错误详情。"
 	},
 	"workshop": {
 		"status": {
@@ -352,5 +373,51 @@
 	"utils": {
 		"revealInFolder": "在文件管理器中显示 {path}",
 		"openUrl": "打开 {url}"
+	},
+	"target": {
+		"switch": "管理目标",
+		"manage": "管理专用服务器",
+		"client": "Barotrauma 客户端",
+		"clientHint": "客户端 Mod 来源",
+		"clientNotConfigured": "未配置客户端数据目录",
+		"serverUnavailable": "专用服务器路径不可用"
+	},
+	"servers": {
+		"externalHint": "BaroBaro 不下载、不内置、不安装专用服务器本体。请选择已有的 Barotrauma Dedicated Server 目录。",
+		"ready": "可用",
+		"notReady": "未找到配置",
+		"installDir": "服务器目录",
+		"configFile": "config_player.xml",
+		"localMods": "LocalMods",
+		"modLists": "Mod 配置列表",
+		"workshopDirs": "Workshop 来源",
+		"edit": "编辑",
+		"selected": "当前使用",
+		"select": "切换到该服务器",
+		"addTitle": "添加专用服务器",
+		"editTitle": "编辑专用服务器",
+		"name": "名称",
+		"namePlaceholder": "服务器名称",
+		"installDirPlaceholder": "包含 DedicatedServer 可执行文件的目录",
+		"dataDir": "数据目录覆盖",
+		"dataDirPlaceholder": "自动识别",
+		"strategyHint": "硬链接要求源和目标在同一文件系统；Copy 与 Softlink 可跨文件系统。",
+		"configMissing": "未找到 config_player.xml。请先启动一次服务器，或选择包含该文件的目录。",
+		"exists": "存在",
+		"missing": "缺失",
+		"detect": "识别路径",
+		"add": "添加服务器",
+		"removeTitle": "移除服务器",
+		"removeConfirm": "从列表中移除 {name}？磁盘上的文件不会被删除。",
+		"added": "已添加服务器 {name}",
+		"updated": "已更新服务器 {name}",
+		"removed": "服务器已移除"
+	},
+	"clientMods": {
+		"hint": "安装客户端数据目录中已有的内容包。只读取客户端文件，不会修改客户端配置。",
+		"empty": "未找到客户端 Mod。",
+		"install": "安装",
+		"installAll": "全部安装",
+		"installed": "已安装 {count} 个 Mod 到 {target}。"
 	}
 }

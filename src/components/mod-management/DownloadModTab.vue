@@ -1,4 +1,13 @@
 <template>
+  <n-alert
+      class="install-target"
+      :title="$t('downloadMods.target', { target: targetInfo.label })"
+      type="info"
+  >
+    <p>{{ targetInfo.localModsDir }}</p>
+    <p>{{ $t('downloadMods.strategy', { strategy: targetInfo.strategy }) }}</p>
+  </n-alert>
+
   <n-grid cols="2" :x-gap="16" :y-gap="8">
     <!-- Left Column: Input Form -->
     <n-gi>
@@ -68,26 +77,73 @@
       </n-card>
     </n-gi>
   </n-grid>
+
+  <n-modal
+      v-model:show="showInstallDialog"
+      :title="$t('downloadMods.installTitle')"
+      preset="card"
+      class="install-dialog"
+  >
+    <p>{{ $t('downloadMods.installTarget', { target: installPreview?.targetLabel }) }}</p>
+    <p class="dialog-helper-text">{{ installPreview?.localModsDir }}</p>
+    <p class="dialog-helper-text">
+      {{ $t('downloadMods.strategy', { strategy: strategyLabel }) }}
+    </p>
+
+    <n-list v-if="installPreview">
+      <n-list-item v-for="item in installPreview.items" :key="item.modId + item.folder">
+        <div class="install-item">
+          <div>
+            <strong>{{ item.folder }}</strong>
+            <p class="dialog-helper-text">{{ item.source }}</p>
+            <p class="dialog-helper-text">{{ item.target }}</p>
+            <p v-if="item.alreadyPresent" class="dialog-helper-text">
+              {{ $t('downloadMods.alreadyPresent') }}
+            </p>
+            <n-alert v-if="item.error" type="error">{{ item.error }}</n-alert>
+          </div>
+        </div>
+      </n-list-item>
+    </n-list>
+
+    <template #footer>
+      <n-space justify="end">
+        <n-button @click="cancelInstall">{{ $t('app.cancel') }}</n-button>
+        <n-button :loading="isInstalling" type="primary" @click="confirmInstall">
+          {{ $t('downloadMods.installConfirm') }}
+        </n-button>
+      </n-space>
+    </template>
+  </n-modal>
 </template>
 
 <script lang="ts" setup>
 import { CloseOutline } from "@vicons/ionicons5";
 import { useMessage } from "naive-ui";
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { InstallStrategy, installStrategyToJSON } from "../../proto/config.ts";
 import { getSteamWorkshopId } from "../../composables/network.ts";
 import { type ModItem, ModStatus } from "../../composables/workshop.ts";
 import {
-	download_mods,
 	cancel_download,
+	config,
+	current_target,
+	download_mods,
 	get_workshop_items,
 	install_mods,
 	is_barotrauma_mod,
+	list_installed_mods,
+	preview_install,
+	server_views,
+	type InstallPreview,
 } from "../../invokes.ts";
 import type { WorkshopItem } from "../../proto/workshop.ts";
 import WorkshopItemDisplay from "./WorkshopItemDisplay.vue";
 
 // Initialize Naive UI message instance for user feedback
 const message = useMessage();
+const { t } = useI18n();
 
 // Reactive reference for user input (mod IDs or URLs)
 const modInput = ref<string>("");
@@ -100,6 +156,36 @@ const isAddingMods = ref<boolean>(false); // True while parsing and adding mods
 const isProcessing = ref<boolean>(false); // True while downloading mods
 const isCancelling = ref<boolean>(false); // True while cancelling
 
+const showInstallDialog = ref(false);
+const isInstalling = ref(false);
+const installPreview = ref<InstallPreview | null>(null);
+const pendingModIds = ref<number[]>([]);
+
+const targetInfo = computed(() => {
+	if (current_target.value) {
+		const view = server_views.value.find(
+			(entry) => entry.instance.id === current_target.value,
+		);
+		return {
+			label: view?.instance.name ?? "Dedicated Server",
+			localModsDir: view?.layout?.localModsDir ?? "",
+			strategy: installStrategyToJSON(
+				view?.instance.installStrategy ?? InstallStrategy.Copy,
+			),
+		};
+	}
+	return {
+		label: "Barotrauma client",
+		localModsDir: config.value.gameHome
+			? `${config.value.gameHome}/LocalMods`
+			: "",
+		strategy: installStrategyToJSON(config.value.installStrategy),
+	};
+});
+
+const strategyLabel = computed(
+	() => installPreview.value?.strategy ?? targetInfo.value.strategy,
+);
 
 /**
  * Parses a single line of user input into a ModItem object.
@@ -320,26 +406,78 @@ const processQueue = async () => {
 			ModStatus.Downloading,
 		);
 
-		// Call backend to download all mods
+		// Download first, then show the exact target and strategy before any
+		// files are installed into the client or server.
 		await download_mods(modIds);
-		await install_mods(modIds);
-		// Mark successfully downloading mods as completed
-		updateModStatus(
-			(mod) => !!mod.id && mod.status === ModStatus.Downloading,
-			ModStatus.Completed,
-		);
-
-		message.success(`Successfully downloaded ${modIds.length} mods.`);
+		installPreview.value = await preview_install(modIds);
+		pendingModIds.value = modIds;
+		showInstallDialog.value = true;
 	} catch (error) {
 		console.error("Download failed:", error);
-		message.error("Failed to download mods.");
+		message.error(String(error));
 
 		// Mark any downloading mods as failed
 		updateModStatus(
 			(mod) => !!mod.id && mod.status === ModStatus.Downloading,
 			ModStatus.Error,
 		);
+		isProcessing.value = false;
+	}
+};
+
+const cancelInstall = () => {
+	showInstallDialog.value = false;
+	updateModStatus(
+		(mod) => mod.status === ModStatus.Downloading,
+		ModStatus.Pending,
+	);
+	installPreview.value = null;
+	pendingModIds.value = [];
+	isProcessing.value = false;
+};
+
+const confirmInstall = async () => {
+	const modIds = pendingModIds.value;
+	if (modIds.length === 0) return;
+	isInstalling.value = true;
+	try {
+		const report = await install_mods(modIds);
+		const failedFolders = new Set(
+			report.failed.map((failure) => failure.folder),
+		);
+
+		for (const mod of modQueue.value) {
+			if (mod.id && modIds.includes(mod.id)) {
+				mod.status = failedFolders.has(String(mod.id))
+					? ModStatus.Error
+					: ModStatus.Completed;
+			}
+		}
+
+		if (report.failed.length > 0) {
+			message.warning(
+				t("downloadMods.installPartial", {
+					installed: report.installed.length,
+					failed: report.failed.length,
+				}),
+			);
+			for (const failure of report.failed) {
+				message.error(`${failure.folder}: ${failure.error}`);
+			}
+		} else {
+			message.success(
+				t("downloadMods.installDone", { count: report.installed.length }),
+			);
+		}
+		await list_installed_mods();
+		showInstallDialog.value = false;
+		installPreview.value = null;
+		pendingModIds.value = [];
+	} catch (error) {
+		console.error("Install failed:", error);
+		message.error(String(error));
 	} finally {
+		isInstalling.value = false;
 		isProcessing.value = false;
 	}
 };
@@ -372,3 +510,19 @@ const cancelDownload = async () => {
  * @returns Corresponding tag type
  */
 </script>
+<style scoped>
+.install-target {
+	margin-bottom: var(--space-md);
+}
+
+.install-dialog {
+	width: min(760px, 92vw);
+}
+
+.install-item {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	word-break: break-all;
+}
+</style>

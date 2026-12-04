@@ -22,7 +22,7 @@
 
       <div
           v-for="mod in mods"
-          :key="mod.steamWorkshopId"
+          :key="mod.homeDir || String(mod.steamWorkshopId)"
           :class="{ selected: selectedMods.has(mod.steamWorkshopId) }"
           :aria-pressed="selectedMods.has(mod.steamWorkshopId)"
           class="mg-item"

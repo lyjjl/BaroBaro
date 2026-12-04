@@ -11,6 +11,14 @@
         {{ $t('profiles.export') }}
       </n-button>
       <n-button
+          v-if="is_server_target"
+          size="small"
+          type="info"
+          @click="showImportDialog = true"
+      >
+        {{ $t('profiles.importFromClient') }}
+      </n-button>
+      <n-button
           v-if="active_profile"
           :aria-label="$t('profiles.clearActive')"
           size="small"
@@ -70,6 +78,33 @@
       </n-card>
     </div>
   </div>
+  <!-- Import client mods to server dialog -->
+  <n-modal
+      v-model:show="showImportDialog"
+      :title="$t('profiles.importFromClient')"
+      preset="dialog"
+  >
+    <p>{{ $t('profiles.importClientHint') }}</p>
+    <n-input
+        v-model:value="importProfileName"
+        :placeholder="$t('profiles.profileNamePlaceholder')"
+    />
+    <n-checkbox v-model:checked="importOverwrite" class="import-overwrite">
+      {{ $t('profiles.overwrite') }}
+    </n-checkbox>
+    <template #action>
+      <n-button ghost @click="showImportDialog = false">{{ $t('app.cancel') }}</n-button>
+      <n-button
+          :disabled="!importProfileName.trim()"
+          :loading="isImporting"
+          type="primary"
+          @click="confirmImport"
+      >
+        {{ $t('profiles.import') }}
+      </n-button>
+    </template>
+  </n-modal>
+
   <!-- Create profile dialog -->
   <n-modal v-model:show="showCreateDialog" :title="$t('profiles.saveCurrent')" preset="dialog">
     <n-input
@@ -197,9 +232,14 @@ import {
 	clear_active_profile,
 	compare_profiles,
 	create_mod_list,
+	current_target,
 	delete_mod_list,
 	export_profile,
+	import_client_to_server,
 	import_profile,
+	is_server_target,
+	list_installed_mods,
+	list_mod_lists,
 	mod_lists,
 	type ProfileDiff,
 	rename_profile,
@@ -229,6 +269,12 @@ const isRenaming = ref(false);
 // Compare dialog
 const showCompareDialog = ref(false);
 const isComparing = ref(false);
+
+// Import client mods to server
+const showImportDialog = ref(false);
+const isImporting = ref(false);
+const importOverwrite = ref(false);
+const importProfileName = ref("Imported from client");
 const compareProfileA = ref<string | null>(null);
 const compareProfileB = ref<string | null>(null);
 const diffResult = ref<ProfileDiff | null>(null);
@@ -246,6 +292,37 @@ const profileOptions = computed(() =>
 
 function clearDiff() {
 	diffResult.value = null;
+}
+
+async function confirmImport() {
+	if (!current_target.value) return;
+	const name = importProfileName.value.trim();
+	if (!name) return;
+	isImporting.value = true;
+	try {
+		const report = await import_client_to_server(
+			current_target.value,
+			name,
+			importOverwrite.value,
+		);
+		message.success(
+			t("profiles.importClientDone", {
+				installed: report.installed.length,
+				present: report.alreadyPresent.length,
+				missing: report.missing.length,
+			}),
+		);
+		if (report.missing.length > 0) {
+			message.warning(report.missing.join(", "));
+		}
+		showImportDialog.value = false;
+		await list_mod_lists();
+		await list_installed_mods();
+	} catch (error) {
+		message.error(String(error));
+	} finally {
+		isImporting.value = false;
+	}
 }
 
 async function handleCreate() {
@@ -409,5 +486,11 @@ async function handleExport() {
 
 ::global(.dark) .profile-base {
   background: var(--color-surface-hover);
+}
+</style>
+
+<style scoped>
+.import-overwrite {
+	margin-top: var(--space-sm);
 }
 </style>

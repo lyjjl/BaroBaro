@@ -18,6 +18,9 @@ message SteamCmdConfig {
   optional string username = 1;
   // The password used to log into SteamCMD.
   optional string password = 2;
+  // Optional explicit path to the steamcmd executable. When empty the
+  // executable is looked up in steamcmdHome and then in PATH.
+  optional string executable = 3;
   // The number of parallel downloads allowed.
   uint64 parallel = 5;
 }
@@ -27,28 +30,52 @@ message SteamCmdConfig {
 enum InstallStrategy {
   // Copy the mod files to the game directory.
   Copy = 0;
-  // Create symbolic links to the mod files.
-  Link = 1;
+  // Create a symbolic link to the source mod directory.
+  Softlink = 1;
+  // Recreate the directory tree and hard link every regular file.
+  Hardlink = 2;
+}
+
+// ServerInstance is a user supplied Barotrauma Dedicated Server installation.
+// The application never installs, downloads or bundles the server itself.
+message ServerInstance {
+  // Stable identifier used by the IPC layer.
+  string id = 1;
+  // Human readable name.
+  string name = 2;
+  // Directory the dedicated server is launched from (contains DedicatedServer).
+  string installDir = 3;
+  // Optional explicit data/config directory. Empty means auto detection.
+  optional string dataDir = 4;
+  // Strategy used when installing mods into this server.
+  InstallStrategy installStrategy = 5;
+  // The currently active mod profile name for this server, if any.
+  optional string activeProfile = 6;
 }
 
 // Config contains general configuration settings for the application.
 message Config {
   // The logging level for the application (e.g., debug, info, warn, error).
   Level loglevel = 1;
-  // The home directory for the game files.
+  // The Barotrauma client data directory used as the mod source. This is also
+  // the target when managing the client.
   string gameHome = 2;
   // The home directory for SteamCMD files.
   string steamcmdHome = 3;
   // Metadata retrieve batch size
   uint64 metadataRetrieveBatchsize = 4;
-  // Install strategy of the mod
+  // Install strategy used when installing mods into the client.
   InstallStrategy installStrategy = 5;
   // Configuration settings specific to SteamCMD.
   SteamCmdConfig steamcmdConfig = 6;
   // The configuration for the user interface.
   UIConfig uiConfig = 7;
-  // The currently active mod profile name, if any.
+  // The currently active client mod profile name, if any.
   optional string activeProfile = 8;
+  // Installed dedicated server instances managed by the application.
+  repeated ServerInstance servers = 9;
+  // The server instance selected by the UI, if any.
+  optional string activeServer = 10;
 }
 
 

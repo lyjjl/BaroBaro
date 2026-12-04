@@ -39,6 +39,20 @@
             </n-input-group>
           </n-form-item>
 
+          <n-form-item :label="$t('settings.steamCmdExecutable')">
+            <n-input-group>
+              <n-input
+                  v-model:value="steamcmdExecutable"
+                  :placeholder="$t('settings.steamCmdExecutablePlaceholder')"
+                  readonly
+              />
+              <n-button @click="browseSteamCmdExecutable">{{ $t('settings.browse') }}</n-button>
+              <n-button v-if="steamcmdExecutable" @click="clearSteamCmdExecutable">
+                {{ $t('settings.clear') }}
+              </n-button>
+            </n-input-group>
+          </n-form-item>
+
           <n-form-item :label="$t('settings.steamUsername')">
             <n-input
                 v-model:value="steamcmdUsername"
@@ -71,12 +85,14 @@
           </n-form-item>
 
           <n-form-item :label="$t('settings.installStrategy')">
-            <n-select
-                v-model:value="installStrategy"
-                :aria-label="$t('settings.installStrategy')"
-                :options="installStrategyOptions"
-                style="width: 200px"
-            />
+            <div class="strategy-field">
+              <n-select
+                  v-model:value="installStrategy"
+                  :aria-label="$t('settings.installStrategy')"
+                  :options="installStrategyOptions"
+              />
+              <p class="dialog-helper-text">{{ strategyHint }}</p>
+            </div>
           </n-form-item>
         </n-form>
       </n-card>
@@ -140,7 +156,8 @@ const loglevel = computed({
 const installStrategy = computed({
 	get: () => draft.value.installStrategy,
 	set: (newValue) => {
-		if (newValue === InstallStrategy.UNRECOGNIZED) newValue = InstallStrategy.Copy;
+		if (newValue === InstallStrategy.UNRECOGNIZED)
+			newValue = InstallStrategy.Copy;
 		draft.value.installStrategy = newValue;
 	},
 });
@@ -149,7 +166,9 @@ const steamcmdUsername = computed({
 	get: () => draft.value.steamcmdConfig?.username ?? "",
 	set: (newValue) => {
 		if (!draft.value.steamcmdConfig) {
-			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({ username: newValue });
+			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({
+				username: newValue,
+			});
 		} else {
 			draft.value.steamcmdConfig.username = newValue;
 		}
@@ -160,7 +179,9 @@ const steamcmdPassword = computed({
 	get: () => draft.value.steamcmdConfig?.password ?? "",
 	set: (newValue) => {
 		if (!draft.value.steamcmdConfig) {
-			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({ password: newValue });
+			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({
+				password: newValue,
+			});
 		} else {
 			draft.value.steamcmdConfig.password = newValue;
 		}
@@ -171,7 +192,9 @@ const parallel = computed({
 	get: () => draft.value.steamcmdConfig?.parallel ?? 1,
 	set: (newValue) => {
 		if (!draft.value.steamcmdConfig) {
-			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({ parallel: newValue });
+			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({
+				parallel: newValue,
+			});
 		} else {
 			draft.value.steamcmdConfig.parallel = newValue;
 		}
@@ -188,7 +211,9 @@ const metadataBatchSize = computed({
 // Password UX: when a value is already stored, show a placeholder instead
 // of the actual value. Typing in the field writes the new value normally.
 const passwordPlaceholder = computed(() =>
-	steamcmdPassword.value ? t("settings.passwordSet") : t("settings.steamPasswordPlaceholder"),
+	steamcmdPassword.value
+		? t("settings.passwordSet")
+		: t("settings.steamPasswordPlaceholder"),
 );
 
 const logLevelOptions = [
@@ -200,9 +225,62 @@ const logLevelOptions = [
 ];
 
 const installStrategyOptions = [
-	{ label: installStrategyToJSON(InstallStrategy.Copy), value: InstallStrategy.Copy },
-	{ label: installStrategyToJSON(InstallStrategy.Link), value: InstallStrategy.Link },
+	{
+		label: installStrategyToJSON(InstallStrategy.Copy),
+		value: InstallStrategy.Copy,
+	},
+	{
+		label: installStrategyToJSON(InstallStrategy.Softlink),
+		value: InstallStrategy.Softlink,
+	},
+	{
+		label: installStrategyToJSON(InstallStrategy.Hardlink),
+		value: InstallStrategy.Hardlink,
+	},
 ];
+
+const strategyHint = computed(() => {
+	switch (installStrategy.value) {
+		case InstallStrategy.Softlink:
+			return t("settings.softlinkHint");
+		case InstallStrategy.Hardlink:
+			return t("settings.hardlinkHint");
+		default:
+			return t("settings.strategyCopyHint");
+	}
+});
+
+const steamcmdExecutable = computed({
+	get: () => draft.value.steamcmdConfig?.executable ?? "",
+	set: (newValue) => {
+		if (!draft.value.steamcmdConfig) {
+			draft.value.steamcmdConfig = SteamCmdConfig.fromPartial({
+				executable: newValue,
+			});
+		} else {
+			draft.value.steamcmdConfig.executable = newValue || undefined;
+		}
+	},
+});
+
+function clearSteamCmdExecutable() {
+	steamcmdExecutable.value = "";
+}
+
+const browseSteamCmdExecutable = async () => {
+	try {
+		const selected = await open({
+			directory: false,
+			multiple: false,
+			title: t("settings.selectSteamCmdExecutableTitle"),
+		});
+		if (selected) {
+			steamcmdExecutable.value = selected as string;
+		}
+	} catch (error) {
+		await showError(t("settings.steamCmdExecutable"), error);
+	}
+};
 
 const showError = async (title: string, error: any) => {
 	console.error(title, error);
@@ -245,3 +323,12 @@ onMounted(() => {
 	refresh_config();
 });
 </script>
+
+<style scoped>
+.strategy-field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-xs);
+	max-width: 420px;
+}
+</style>

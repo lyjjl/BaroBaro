@@ -9,6 +9,34 @@
       width="200"
   >
     <div class="nav-menu-wrap">
+      <div v-if="!isCollapsed" class="target-panel">
+        <div class="target-row">
+          <n-icon :size="18">
+            <ServerIcon v-if="is_server_target"/>
+            <LaptopIcon v-else/>
+          </n-icon>
+          <n-select
+              :aria-label="$t('target.switch')"
+              :options="targetOptions"
+              :value="targetSelectValue"
+              class="target-select"
+              size="small"
+              @update:value="switchTarget"
+          />
+          <n-button
+              :aria-label="$t('target.manage')"
+              circle
+              quaternary
+              size="tiny"
+              @click="manageServers"
+          >
+            <template #icon>
+              <n-icon><SettingsIcon/></n-icon>
+            </template>
+          </n-button>
+        </div>
+        <p class="target-hint">{{ targetHint }}</p>
+      </div>
       <n-menu
           v-model:value="activeKey"
           :collapsed="isCollapsed"
@@ -30,12 +58,25 @@
 import {
 	ExtensionPuzzleOutline,
 	HomeOutline,
+	LaptopOutline,
+	ServerOutline,
 	SettingsOutline,
 } from "@vicons/ionicons5";
 import { NIcon } from "naive-ui";
 import { computed, h, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
+import {
+	config,
+	current_target,
+	server_views,
+	set_current_target,
+} from "../../invokes.ts";
+
+const LaptopIcon = LaptopOutline;
+const ServerIcon = ServerOutline;
+const SettingsIcon = SettingsOutline;
+const CLIENT_VALUE = "__client__";
 
 const { t } = useI18n();
 
@@ -114,9 +155,64 @@ function goTo(key: string) {
 	const item = NAV_ITEMS.find((i) => i.key === key);
 	if (item) router.push(item.path);
 }
+
+const targetSelectValue = computed(() => current_target.value ?? CLIENT_VALUE);
+const targetOptions = computed(() => [
+	{ label: t("target.client"), value: CLIENT_VALUE },
+	...server_views.value.map((view) => ({
+		label: view.instance.name,
+		value: view.instance.id,
+	})),
+]);
+const is_server_target = computed(() => current_target.value !== null);
+const targetHint = computed(() => {
+	if (!current_target.value) {
+		return config.value.gameHome
+			? t("target.clientHint")
+			: t("target.clientNotConfigured");
+	}
+	const view = server_views.value.find(
+		(entry) => entry.instance.id === current_target.value,
+	);
+	return (
+		view?.layout?.localModsDir ?? view?.error ?? t("target.serverUnavailable")
+	);
+});
+
+async function switchTarget(value: string) {
+	await set_current_target(value === CLIENT_VALUE ? null : value);
+}
+
+function manageServers() {
+	router.push({ path: "/settings", query: { tab: "servers" } });
+}
 </script>
 
 <style scoped>
+.target-panel {
+	padding: var(--space-sm) var(--space-md);
+	border-bottom: 1px solid var(--n-border-color);
+}
+
+.target-row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-xs);
+}
+
+.target-select {
+	flex: 1;
+	min-width: 0;
+}
+
+.target-hint {
+	margin: var(--space-xs) 0 0;
+	color: var(--n-text-color-3);
+	font-size: var(--text-xs);
+	line-height: 1.3;
+	word-break: break-all;
+}
+
 .nav-sidebar :deep(.n-layout-sider-scroll-container) {
 	display: flex;
 	flex-direction: column;

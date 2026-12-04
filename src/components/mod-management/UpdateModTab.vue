@@ -35,6 +35,7 @@
       <p class="dialog-helper-text">
         {{ $t('modManagement.updateWarning') }}
       </p>
+      <p class="dialog-helper-text">{{ targetSummary }}</p>
     </div>
     <template #action>
       <n-button ghost @click="cancelUpdate">{{ $t('app.cancel') }}</n-button>
@@ -84,14 +85,17 @@
 
 <script lang="ts" setup>
 import { useMessage } from "naive-ui";
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
+	config,
 	check_mod_updates,
+	current_target,
+	server_views,
 	download_mods,
 	installed_mod,
+	install_mods,
 	list_installed_mods,
-	uninstall_mods,
 } from "../../invokes";
 import type { BarotraumaMod } from "../../proto/mods.ts";
 import ModGrid from "./ModGrid.vue";
@@ -99,6 +103,16 @@ import ModGrid from "./ModGrid.vue";
 const { t } = useI18n();
 
 const message = useMessage();
+
+const targetSummary = computed(() => {
+	if (current_target.value) {
+		const view = server_views.value.find(
+			(entry) => entry.instance.id === current_target.value,
+		);
+		return `${view?.instance.name ?? "Server"} | ${view?.layout?.localModsDir ?? ""}`;
+	}
+	return `Client | ${config.value.gameHome}/LocalMods`;
+});
 
 // Selection management
 const selectedMods = ref(new Set<number>());
@@ -201,9 +215,14 @@ async function confirmUpdate() {
 	showProgressDialog.value = true;
 
 	const modIds = Array.from(selectedMods.value);
-	const selectedModList = installed_mod.value.filter((mod) =>
-		modIds.includes(mod.steamWorkshopId),
+	const selectedModList = installed_mod.value.filter(
+		(mod) => modIds.includes(mod.steamWorkshopId) && mod.steamWorkshopId > 0,
 	);
+	if (selectedModList.length === 0) {
+		message.warning(t("modManagement.localModsNotUpdatable"));
+		isUpdating.value = false;
+		return;
+	}
 	updatingMods.value = selectedModList;
 
 	// Start all as "checking"
@@ -251,8 +270,11 @@ async function confirmUpdate() {
 			updateStatuses.value.set(mod.steamWorkshopId, "updating");
 
 			try {
-				await uninstall_mods([mod.steamWorkshopId]);
 				await download_mods([mod.steamWorkshopId]);
+				const report = await install_mods([mod.steamWorkshopId]);
+				if (report.failed.length > 0) {
+					throw new Error(report.failed[0].error);
+				}
 
 				updateStatuses.value.set(mod.steamWorkshopId, "success");
 				message.success(`Updated "${mod.name}"`);

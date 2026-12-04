@@ -45,6 +45,7 @@ pub fn hash_directory<P: AsRef<Path>>(path: P) -> Result<String> {
 
     // Step 1: Recursively collect all file entries, sorted by path
     let file_entries: Result<Vec<PathBuf>> = WalkDir::new(base_path)
+        .follow_links(true) // Softlinked mods must hash the content they expose.
         .sort_by_file_name() // Ensure consistent traversal order
         .into_iter()
         .filter_map(|entry_result| {
@@ -234,6 +235,34 @@ mod tests {
         assert_eq!(
             hash1, hash2,
             "Two empty dirs should have same hash (empty hash)"
+        );
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_hash_directory_follows_symlinks() -> Result<()> {
+        let target = setup_test_dir()?;
+        let link = tempfile::TempDir::new()?;
+        let linked_path = link.path().join("linked");
+        std::os::unix::fs::symlink(target.path(), &linked_path)?;
+
+        let direct = hash_directory(target.path())?;
+        let through_link = hash_directory(&linked_path)?;
+        assert_eq!(direct, through_link);
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_hash_directory_reports_symlink_cycles() -> Result<()> {
+        let dir = tempfile::TempDir::new()?;
+        fs::write(dir.path().join("a.txt"), b"a")?;
+        std::os::unix::fs::symlink(dir.path(), dir.path().join("loop"))?;
+        let error = hash_directory(dir.path()).unwrap_err();
+        assert!(
+            error.to_string().to_lowercase().contains("loop"),
+            "unexpected error: {error}"
         );
         Ok(())
     }

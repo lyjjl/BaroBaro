@@ -1,6 +1,6 @@
 use directories::BaseDirs;
-use std::sync::LazyLock;
 use std::path::{Path, PathBuf};
+use std::sync::LazyLock;
 
 pub const MOD_FILELIST_FILE: &str = "filelist.xml";
 

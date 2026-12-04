@@ -82,7 +82,7 @@ import {
 	clear_active_profile,
 	enabled_mods,
 	list_enabled_mods,
-	reorder_enabled_mods,
+	reorder_enabled_folders,
 } from "../../invokes.ts";
 import type { BarotraumaMod } from "../../proto/mods.ts";
 import EmptyState from "../utils/EmptyState.vue";
@@ -126,7 +126,8 @@ watch(orderChanged, (val) => {
 
 function applyMove(from: number, to: number) {
 	if (from === to || from < 0 || to < 0) return;
-	if (from >= enabled_mods.value.length || to >= enabled_mods.value.length) return;
+	if (from >= enabled_mods.value.length || to >= enabled_mods.value.length)
+		return;
 	undoStack.value.push([...enabled_mods.value]);
 	const items = [...enabled_mods.value];
 	const [moved] = items.splice(from, 1);
@@ -164,8 +165,10 @@ onUnmounted(() => {
 async function saveOrder() {
 	saving.value = true;
 	try {
-		const orderedIds = enabled_mods.value.map((m) => m.steamWorkshopId);
-		await reorder_enabled_mods(orderedIds);
+		const folders = enabled_mods.value
+			.map((m) => m.homeDir?.split(/[\\/]/).filter(Boolean).pop())
+			.filter((folder): folder is string => !!folder);
+		await reorder_enabled_folders(folders);
 		await list_enabled_mods();
 		await clear_active_profile();
 		orderChanged.value = false;

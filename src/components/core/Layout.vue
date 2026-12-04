@@ -37,7 +37,13 @@ onMounted(async () => {
 	try {
 		networkStatus.value = await check_network_status();
 	} catch {
-		networkStatus.value = { steamApi: false, steamcmdAvailable: false };
+		networkStatus.value = {
+			steamApi: false,
+			steamcmdAvailable: false,
+			steamcmdExecutable: null,
+			clientConfigured: false,
+			serverCount: 0,
+		};
 	}
 
 	if (networkStatus.value && !networkStatus.value.steamApi) {

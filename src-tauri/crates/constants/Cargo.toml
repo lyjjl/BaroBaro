@@ -7,4 +7,3 @@ authors.workspace = true
 
 [dependencies]
 directories = "6"
-figment = { version = "0.10.19", features = ["toml"] }

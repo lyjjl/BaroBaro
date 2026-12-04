@@ -45,8 +45,10 @@ import { Refresh as RefreshIcon, Save as SaveIcon } from "@vicons/ionicons5";
 import { useMessage } from "naive-ui";
 import { computed, provide, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRoute } from "vue-router";
 import TitledPage from "../../components/core/TitledPage.vue";
 import GeneralSettings from "../../components/settings/GeneralSettings.vue";
+import ServerSettings from "../../components/settings/ServerSettings.vue";
 import UIPreferences from "../../components/settings/UIPreferences.vue";
 import VersionInfo from "../../components/settings/VersionInfo.vue";
 import {
@@ -57,7 +59,14 @@ import { i18n } from "../../i18n.ts";
 import { config, save_config } from "../../invokes.ts";
 import { Language, languageToJSON } from "../../proto/config.ts";
 
-const activeTab = ref("general");
+const route = useRoute();
+const activeTab = ref(route.query.tab === "servers" ? "servers" : "general");
+watch(
+	() => route.query.tab,
+	(tab) => {
+		if (tab === "servers") activeTab.value = "servers";
+	},
+);
 const { t } = useI18n();
 const message = useMessage();
 
@@ -66,7 +75,8 @@ const message = useMessage();
 const draftConfig = ref(structuredClone(config.value));
 const baselineConfig = ref(structuredClone(config.value));
 const isDirty = computed(
-	() => JSON.stringify(draftConfig.value) !== JSON.stringify(baselineConfig.value),
+	() =>
+		JSON.stringify(draftConfig.value) !== JSON.stringify(baselineConfig.value),
 );
 
 // Per-tab dirty markers — the tab label shows a dot when its slice is dirty.
@@ -85,8 +95,10 @@ function uiSliceOf(c: typeof config.value): string {
 }
 const dirtyTabs = computed(() => {
 	const s = new Set<string>();
-	if (sliceOf(draftConfig.value) !== sliceOf(baselineConfig.value)) s.add("general");
-	if (uiSliceOf(draftConfig.value) !== uiSliceOf(baselineConfig.value)) s.add("ui");
+	if (sliceOf(draftConfig.value) !== sliceOf(baselineConfig.value))
+		s.add("general");
+	if (uiSliceOf(draftConfig.value) !== uiSliceOf(baselineConfig.value))
+		s.add("ui");
 	return s;
 });
 
@@ -121,6 +133,7 @@ watch(
 
 const tabs = computed(() => [
 	{ id: "general", label: t("settings.general"), component: GeneralSettings },
+	{ id: "servers", label: t("settings.servers"), component: ServerSettings },
 	{ id: "ui", label: t("settings.ui"), component: UIPreferences },
 	{ id: "version", label: t("settings.versionInfo"), component: VersionInfo },
 ]);

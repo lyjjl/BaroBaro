@@ -67,6 +67,7 @@ import { onMounted, ref } from "vue";
 import {
 	installed_mod,
 	list_installed_mods,
+	uninstall_mod_folders,
 	uninstall_mods,
 } from "../../invokes.ts";
 import type { BarotraumaMod } from "../../proto/mods.ts";
@@ -115,7 +116,15 @@ async function confirmDelete() {
 
 	isDeleting.value = true;
 	try {
-		await uninstall_mods([modToDelete.value.steamWorkshopId]);
+		const folder = modToDelete.value.homeDir
+			?.split(/[\\/]/)
+			.filter(Boolean)
+			.pop();
+		if (modToDelete.value.steamWorkshopId === 0 && folder) {
+			await uninstall_mod_folders([folder]);
+		} else {
+			await uninstall_mods([modToDelete.value.steamWorkshopId]);
+		}
 		message.success(`Successfully deleted "${modToDelete.value.name}"`);
 
 		await list_installed_mods();

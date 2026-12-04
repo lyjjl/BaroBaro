@@ -1,65 +1,103 @@
-# BaroBaro-Barotrauma Mod Manager
+# BaroBaro - Barotrauma Mod Manager
 
-A dedicated mod manager for Barotrauma, built with Tauri, Vue 3, and TypeScript. This application helps you manage your
-Barotrauma mods with ease, allowing you to install, update, and organize your mods through an intuitive interface.
+A Tauri + Vue 3 mod manager for Barotrauma. It manages the client data
+directory as well as one or more existing Barotrauma Dedicated Server
+installations.
 
-## Preview
+This fork keeps the original Tauri + Vue 3 + TypeScript + Rust stack and adds
+cross-platform fixes plus client/server dual-target management.
 
-<div style="width: 50%; margin: 0 auto;">
-  <img src="./public/preview.jpg" alt="BaroBaro Preview" style="width: 100%; height: auto;">
-</div>
+## Supported platforms
 
-## Features
+- Linux x86_64: supported.
+- Windows x64: not actively supported.
+- macOS: not considered.
 
-### Core
+The Rust backend uses native paths and process spawning. SteamCMD is resolved
+from an explicit executable path, the SteamCMD directory, or `PATH`, in that
+order. On Linux, `steamcmd.sh` is preferred over the raw `steamcmd` binary.
 
-- [x] **Mod Management**: Install, update, and remove Barotrauma mods (copy or symlink strategy)
-- [x] **Profile System**: Create, apply, rename, compare, import/export, and delete mod profiles
-- [x] **Steam Workshop Integration**: Download mods via SteamCMD, validate items, retrieve metadata
-- [x] **Workshop Browsing**: Browse popular mods in-app with search and one-click download
-- [x] **True Mod Updates**: Hash-diff based updates — skip unchanged mods
-- [x] **Settings & Configuration**: TOML-persisted config with game paths, install strategy, and UI preferences
+## Client and dedicated server
 
-### UI & UX
+The same window can manage two kinds of targets. Use the selector in the
+sidebar to switch.
 
-- [x] **Dashboard**: Mod overview with details, build info, active profile indicator, and update notifications
-- [x] **Drag & Drop Reordering**: Reorder mod load order with drag and drop
-- [x] **Theme System**: Dark/Light mode with configurable background blur and opacity
-- [x] **Internationalization**: English and Chinese (EN/ZH) via vue-i18n
-- [x] **Colored Mod Tags**: Visual tag system for mod categorization
-- [x] **Offline Indicator**: Network status awareness with graceful degradation
+- **Client**: the Barotrauma client data directory configured in Settings. It
+  is also the default read-only mod source.
+- **Dedicated Server**: a directory the user already installed. BaroBaro never
+  downloads, bundles or installs the server itself.
 
-### Technical
+Server settings detect paths independently:
 
-- [x] **Mod Hashing**: Blake3 checksums for mod integrity verification
-- [x] **Mod Metadata Enrichment**: Local mods augmented with Steam Workshop data (size, subscribers, likes, creator)
-- [x] **Game Config Parsing**: Reads `config_player.xml` to extract enabled mods
-- [x] **Bulk Operations**: Batch download and batch uninstall
-- [x] **Mod Conflict Detection**: Dependency analysis to detect missing mod dependencies
-- [x] **Auto-Backup**: Player config backed up before profile application (last 5 retained)
-- [x] **Protobuf IPC**: All data structures serialized via Protocol Buffers
-- [x] **Structured Logging**: tracing + tracing-subscriber with env filter
+- `config_player.xml` in the server working directory, in an isolated
+  `data/Daedalic Entertainment GmbH/Barotrauma` directory, in `XDG_DATA_HOME`,
+  or in the usual user data directory.
+- `LocalMods` in the server working directory or the detected data directory.
+- `WorkshopMods/Installed` in the server, isolated data and XDG locations.
 
-## Recommended IDE Setup
+The detection result is shown before saving. If automatic detection picks the
+wrong place, set the data directory explicitly in the server form. Each server
+instance has its own install strategy and active profile.
 
-- [VS Code](https://code.visualstudio.com/) + [Vue - Official](https://marketplace.visualstudio.com/items?itemName=Vue.volar) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+## Install strategies
 
-## Tech Stack
+| Strategy | Behavior | Updates |
+| --- | --- | --- |
+| Copy | Copies files into the target `LocalMods` | Reinstall to pick up changes |
+| Softlink | The target entry is a symlink to the source mod directory | Source changes appear immediately; moving the source breaks the link |
+| Hardlink | Recreates directories and hard links every regular file | In-place source edits are shared; replacing a source file requires reinstalling |
 
-- **Frontend**: Vue 3 + TypeScript + Vite
-- **Backend**: Rust (Tauri)
-- **Communication**: Protocol Buffers (protobuf)
-- **Mod Distribution**: SteamCMD integration
+Hardlink checks that the source and target are on the same filesystem and
+fails with an explicit error instead of falling back to Copy. Softlink and
+Copy work across filesystems.
 
-## Getting Started
+Mods can be installed from the SteamCMD workshop cache, from the client
+`LocalMods`, or from the client `WorkshopMods/Installed`. The install dialog
+shows the resolved target path and strategy before writing anything.
 
-1. Clone the repository
-2. Install dependencies with `pnpm install`
-3. Run the development server with `pnpm dev`
+Uninstalling moves the target entry into `LocalMods/.barobaro_trash`; the
+source mod directory is never modified or deleted.
 
-## Project Structure
+## Profiles and configuration
 
-- `src/` - Vue frontend code
-- `src-tauri/` - Rust backend code
-- `proto/` - Protocol Buffer definitions
-- `scripts/` - Build and generation scripts
+Client and server profiles are stored separately. Applying a server profile
+only rewrites that server's `config_player.xml` and records the active profile
+on the server instance. The client configuration is not touched.
+
+`config_player.xml` is edited with a surgical XML rewrite: comments, the core
+package, unrelated attributes and non-`LocalMods` package entries are
+preserved. A backup is written before every change and restored automatically
+if the write fails. Mod paths use the relative Barotrauma form
+`LocalMods/<folder>/filelist.xml`.
+
+The Profiles tab can import the client's enabled mods into a server. The import
+installs missing mods from the client directories and saves a server profile,
+but does not change the running server configuration until the profile is
+applied.
+
+## Steam Workshop
+
+The Workshop app id is `602960`. Search, download, update, uninstall, hash
+comparison, dependency detection, load order and batch operations are kept.
+Downloads run through SteamCMD with native arguments, cancellation and
+parallel chunks.
+
+## Build
+
+```bash
+pnpm install
+pnpm build                 # i18n check, proto generation, vue-tsc, vite build
+pnpm tauri build           # native release bundle
+cargo test --workspace --manifest-path src-tauri/Cargo.toml
+```
+
+`pnpm gen` regenerates the TypeScript protobuf bindings from `proto/`. The Rust
+bindings are generated by each crate's `build.rs` during `cargo build`.
+
+## Tests
+
+The Rust test suite covers SteamCMD resolution and invocation, workshop path
+construction, Copy/Softlink/Hardlink, cross-filesystem hardlink rejection,
+source/target isolation, config rewriting with backup and rollback, profile
+import/export, and legacy config migration. Filesystem tests use temporary
+directories and a fake SteamCMD script; real game data is not modified.

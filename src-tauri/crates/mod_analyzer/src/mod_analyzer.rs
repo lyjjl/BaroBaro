@@ -41,12 +41,20 @@ pub fn parse_dependencies(xml: &str) -> Result<Vec<ModDependency>, Box<dyn std::
                     for attr in e.attributes().flatten() {
                         match attr.key.as_ref() {
                             b"name" => {
-                                name = attr.decoded_and_normalized_value(XmlVersion::Implicit1_0, reader.decoder())
+                                name = attr
+                                    .decoded_and_normalized_value(
+                                        XmlVersion::Implicit1_0,
+                                        reader.decoder(),
+                                    )
                                     .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?
                                     .into_owned();
                             }
                             b"id" => {
-                                let val = attr.decoded_and_normalized_value(XmlVersion::Implicit1_0, reader.decoder())
+                                let val = attr
+                                    .decoded_and_normalized_value(
+                                        XmlVersion::Implicit1_0,
+                                        reader.decoder(),
+                                    )
                                     .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
                                 if !val.is_empty() {
                                     id = Some(val.parse::<u64>()?);
@@ -127,6 +135,7 @@ impl BarotraumaMod {
     pub fn mod_occupation(&self) -> Result<u64, String> {
         if let Some(ref game_home) = self.home_dir {
             Ok(WalkDir::new(game_home)
+                .follow_links(true)
                 .min_depth(1)
                 .into_iter()
                 .filter_map(Result::ok)
@@ -216,6 +225,22 @@ mod tests {
         let xml_mixed = r#"<contentpackage name="test" modversion="1" corepackage="false" steamworkshopid="" gameversion="" expectedhash="" />"#;
         let mod_obj = BarotraumaMod::from_xml_string(xml_mixed).expect("Should parse 'false'");
         assert_eq!(mod_obj.core_package, false);
+    }
+
+    #[test]
+    fn test_parse_dependencies() {
+        let xml = r#"<contentpackage name="Parent">
+  <package name="WithId" id="1234" />
+  <package name="WithoutId" />
+  <package name="EmptyId" id="" />
+</contentpackage>"#;
+        let deps = parse_dependencies(xml).unwrap();
+        assert_eq!(deps.len(), 3);
+        assert_eq!(deps[0].name, "WithId");
+        assert_eq!(deps[0].steam_workshop_id, Some(1234));
+        assert_eq!(deps[1].name, "WithoutId");
+        assert_eq!(deps[1].steam_workshop_id, None);
+        assert_eq!(deps[2].steam_workshop_id, None);
     }
 
     #[test]

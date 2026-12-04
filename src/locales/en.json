@@ -137,7 +137,14 @@
 		"loggingAndAdvanced": "Advanced Settings",
 		"installStrategy": "Installation Strategy",
 		"passwordSet": "Password set (hidden — type to replace)",
-		"passwordStored": "Stored locally. Only sent to SteamCMD at login."
+		"passwordStored": "Stored locally. Only sent to SteamCMD at login.",
+		"servers": "Dedicated servers",
+		"steamCmdExecutable": "SteamCMD executable",
+		"steamCmdExecutablePlaceholder": "Auto detect in the SteamCMD directory or PATH",
+		"selectSteamCmdExecutableTitle": "Select the steamcmd executable",
+		"strategyCopyHint": "Copy: duplicates the files into the target. Independent of the source directory.",
+		"softlinkHint": "Softlink: the target points at the source mod directory. Source changes appear immediately; moving the source breaks the link.",
+		"hardlinkHint": "Hardlink: files share inodes, so in-place edits are shared. Replacing a source file requires reinstalling. Only works on one filesystem."
 	},
 	"tabs": {
 		"installMod": "Install Mod",
@@ -145,7 +152,8 @@
 		"updateMod": "Update Mod",
 		"removeMod": "Remove Mod",
 		"profiles": "Profiles",
-		"browse": "Browse"
+		"browse": "Browse",
+		"clientMods": "From client"
 	},
 	"modManagement": {
 		"deleteSelected": "Delete Selected ({count})",
@@ -167,7 +175,8 @@
 		"statusChecking": "Checking...",
 		"allAlreadyUpToDate": "All selected mods are already up to date",
 		"someUpToDate": "{updated} updated, {uptodate} already up to date",
-		"noInstalledMods": "No installed mods found."
+		"noInstalledMods": "No installed mods found.",
+		"localModsNotUpdatable": "Local mods without a Workshop id cannot be updated automatically."
 	},
 	"profiles": {
 		"title": "Mod Profiles",
@@ -200,7 +209,11 @@
 		"export": "Export",
 		"exported": "Profile \"{name}\" exported",
 		"clearActive": "Clear Active",
-		"clearedActive": "Active profile cleared"
+		"clearedActive": "Active profile cleared",
+		"importFromClient": "Import client mods",
+		"importClientHint": "Installs the client's enabled mods into this server and saves a new profile. The client configuration is not modified.",
+		"importClientDone": "Imported: {installed} new, {present} present, {missing} missing.",
+		"overwrite": "Overwrite an existing profile with the same name"
 	},
 	"messages": {
 		"settingsSaved": "Settings saved successfully!",
@@ -318,7 +331,15 @@
 		"cancelDownload": "Cancel",
 		"clearQueue": "Clear Queue",
 		"inputTitle": "Mod Analysis",
-		"queueCount": "{count} mods in queue"
+		"queueCount": "{count} mods in queue",
+		"target": "Install target: {target}",
+		"strategy": "Strategy: {strategy}",
+		"installTitle": "Confirm install",
+		"installTarget": "The downloaded mods will be installed into {target}.",
+		"installConfirm": "Install",
+		"alreadyPresent": "Already installed at the target path.",
+		"installDone": "Installed {count} mod(s).",
+		"installPartial": "Installed {installed}, failed {failed}. Check the error details."
 	},
 	"workshop": {
 		"status": {
@@ -352,5 +373,51 @@
 	"utils": {
 		"revealInFolder": "Reveal {path} in file manager",
 		"openUrl": "Open {url}"
+	},
+	"target": {
+		"switch": "Management target",
+		"manage": "Manage dedicated servers",
+		"client": "Barotrauma client",
+		"clientHint": "Client mod source",
+		"clientNotConfigured": "Client data directory not configured",
+		"serverUnavailable": "Dedicated server path unavailable"
+	},
+	"servers": {
+		"externalHint": "BaroBaro never downloads, bundles or installs the dedicated server. Select an existing Barotrauma Dedicated Server directory.",
+		"ready": "Ready",
+		"notReady": "Config not found",
+		"installDir": "Server directory",
+		"configFile": "config_player.xml",
+		"localMods": "LocalMods",
+		"modLists": "Mod profiles",
+		"workshopDirs": "Workshop sources",
+		"edit": "Edit",
+		"selected": "Selected",
+		"select": "Use this server",
+		"addTitle": "Add dedicated server",
+		"editTitle": "Edit dedicated server",
+		"name": "Name",
+		"namePlaceholder": "Server name",
+		"installDirPlaceholder": "Directory that contains the DedicatedServer binary",
+		"dataDir": "Data directory override",
+		"dataDirPlaceholder": "Automatic detection",
+		"strategyHint": "Hardlink requires the same filesystem. Copy and Softlink work across filesystems.",
+		"configMissing": "config_player.xml was not found. Launch the server once or select the directory that contains it.",
+		"exists": "Found",
+		"missing": "Missing",
+		"detect": "Detect paths",
+		"add": "Add server",
+		"removeTitle": "Remove server",
+		"removeConfirm": "Remove {name} from the list? Files on disk are not deleted.",
+		"added": "Server {name} added",
+		"updated": "Server {name} updated",
+		"removed": "Server removed"
+	},
+	"clientMods": {
+		"hint": "Install content packages that already exist in the client data directory. The client files are only read.",
+		"empty": "No client mods were found.",
+		"install": "Install",
+		"installAll": "Install all",
+		"installed": "Installed {count} mod(s) into {target}."
 	}
 }

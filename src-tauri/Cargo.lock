@@ -360,10 +360,12 @@ dependencies = [
  "built",
  "configuration",
  "constants",
+ "fs-utils",
  "futures",
  "imagen",
  "logger",
  "mod_analyzer",
+ "mod_targets",
  "prost",
  "serde",
  "serde_json",
@@ -373,6 +375,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
+ "tempfile",
  "tokio",
  "tokio-util",
  "transmission",
@@ -735,6 +738,7 @@ dependencies = [
  "logger",
  "prost",
  "serde",
+ "tempfile",
  "toml 1.1.2+spec-1.1.0",
  "transmission",
 ]
@@ -750,7 +754,6 @@ name = "constants"
 version = "0.2.5"
 dependencies = [
  "directories",
- "figment",
 ]
 
 [[package]]
@@ -2243,7 +2246,6 @@ dependencies = [
  "base64 0.22.1",
  "image",
  "libblur",
- "logger",
  "rayon",
  "thiserror 2.0.18",
 ]
@@ -2761,14 +2763,25 @@ dependencies = [
  "constants",
  "fs-utils",
  "logger",
+ "mod_targets",
  "prost",
  "quick-xml 0.40.1",
  "rayon",
  "serde",
  "serde_json",
  "steam-api",
+ "tempfile",
  "transmission",
  "walkdir",
+]
+
+[[package]]
+name = "mod_targets"
+version = "0.2.5"
+dependencies = [
+ "directories",
+ "serde",
+ "tempfile",
 ]
 
 [[package]]

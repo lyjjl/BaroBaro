@@ -28,6 +28,8 @@ serde = { version = "1", features = ["derive"] }
 steamcmd-rs = { path = "./crates/steamcmd-rs" }
 constants = { path = "./crates/constants" }
 mod_analyzer = { path = "./crates/mod_analyzer" }
+fs-utils = { path = "./crates/fs-utils" }
+mod_targets = { path = "./crates/mod_targets" }
 logger = { path = "./crates/logger" }
 configuration = { path = "./crates/configuration" }
 steam-api = { path = "./crates/steam-api" }
@@ -37,6 +39,9 @@ tokio-util = "0.7"
 serde_json = "1"
 futures = "0.3.32"
 prost = "0.14.4"
+
+[dev-dependencies]
+tempfile = "3.27.0"
 
 
 [workspace]

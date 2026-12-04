@@ -15,3 +15,6 @@ logger = { path = "../logger" }
 
 [build-dependencies]
 transmission = { path = "../transmission" }
+
+[dev-dependencies]
+tempfile = "3.27.0"

@@ -41,7 +41,8 @@
     "i18n:check": "node scripts/check_i18n.cjs",
     "check:design": "pnpm i18n:check && node scripts/check_inline_styles.cjs",
     "sync": "node scripts/sync_version.cjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "gen": "node scripts/gen_proto.cjs"
   },
   "type": "module",
   "version": "0.2.5"

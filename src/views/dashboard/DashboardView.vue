@@ -91,7 +91,7 @@
 
 <script lang="ts" setup>
 import { useThemeVars } from "naive-ui";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import TitledPage from "../../components/core/TitledPage.vue";
 import ModDetails from "../../components/dashboard/ModDetails.vue";
 import ModList from "../../components/dashboard/ModList.vue";
@@ -100,6 +100,7 @@ import type { ConflictReport, WorkshopUpdateStatus } from "../../invokes.ts";
 import {
 	active_profile,
 	check_workshop_updates,
+	current_target,
 	clear_active_profile,
 	detect_mod_conflicts,
 	enabled_mods,
@@ -146,19 +147,22 @@ const duplicateMods = computed(() => {
 	return [...seen.values()].filter((entry) => entry.count > 1);
 });
 
-onMounted(async () => {
+async function refreshAdvisories() {
 	try {
 		conflicts.value = await detect_mod_conflicts();
 	} catch {
-		// Silently ignore — conflict detection is advisory
+		conflicts.value = null;
 	}
 	try {
 		const allUpdates = await check_workshop_updates();
 		updatesAvailable.value = allUpdates.filter((u) => u.hasUpdate);
 	} catch {
-		// Silently ignore — update check is advisory
+		updatesAvailable.value = [];
 	}
-});
+}
+
+onMounted(refreshAdvisories);
+watch(current_target, refreshAdvisories);
 
 function handleModClick(mod: BarotraumaMod) {
 	curMod.value = mod;
