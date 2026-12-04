@@ -84,6 +84,8 @@ parallel chunks.
 
 ## Build
 
+Requires Node.js, pnpm, a Rust toolchain with edition 2024 support, and `protoc` for the TypeScript bindings.
+
 ```bash
 pnpm install
 pnpm build                 # i18n check, proto generation, vue-tsc, vite build
